@@ -2,6 +2,7 @@ import { and, eq, lte, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { readLaterState } from "@/db/schema";
 import type { InboxItem } from "@/lib/read-later/bucketing";
+import { SAVED_URL_SUMMARY_COLUMNS } from "@/lib/serializers";
 
 /**
  * The user's current "read later" queue: items still in the inbox, plus
@@ -11,19 +12,20 @@ import type { InboxItem } from "@/lib/read-later/bucketing";
  * my read later list", since that's app state — not something present in
  * any saved page's own content).
  */
-export async function getReadLaterQueue(userId: string): Promise<InboxItem[]> {
+export async function getReadLaterQueue(userId: string, profileId?: string): Promise<InboxItem[]> {
   const db = getDb();
   const now = new Date();
 
   const rows = await db.query.readLaterState.findMany({
     where: and(
       eq(readLaterState.userId, userId),
+      ...(profileId ? [eq(readLaterState.profileId, profileId)] : []),
       or(
         eq(readLaterState.status, "inbox"),
         and(eq(readLaterState.status, "snoozed"), lte(readLaterState.snoozedUntil, now))
       )
     ),
-    with: { savedUrl: true },
+    with: { savedUrl: { columns: SAVED_URL_SUMMARY_COLUMNS } },
   });
 
   return rows

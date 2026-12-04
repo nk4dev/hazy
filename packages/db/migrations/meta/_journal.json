@@ -64,6 +64,34 @@
       "when": 1792829779736,
       "tag": "0008_high_katie_power",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795688265578,
+      "tag": "0009_lovely_klaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795695403063,
+      "tag": "0010_mean_living_tribunal",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795716000000,
+      "tag": "0011_multi_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795716001000,
+      "tag": "0012_blog_integration",
+      "breakpoints": true
     }
   ]
 }
