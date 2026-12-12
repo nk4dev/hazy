@@ -64,6 +64,20 @@
       "when": 1792829779736,
       "tag": "0008_high_katie_power",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797096000000,
+      "tag": "0009_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797096831691,
+      "tag": "0010_multi_profile_links",
+      "breakpoints": true
     }
   ]
 }
