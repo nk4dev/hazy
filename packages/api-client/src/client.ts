@@ -9,6 +9,8 @@ import type {
   ConnectCodeDTO,
   ConnectedAppDTO,
   EntityProfilesDTO,
+  ExportOptions,
+  ExportResult,
   MeDTO,
   PaginatedResponse,
   ProfileDTO,
@@ -84,6 +86,65 @@ function createBinaryRequest(config: HazyClientConfig) {
   };
 }
 
+function parseFilenameFromContentDisposition(header: string | null, fallback: string): string {
+  if (!header) return fallback;
+  const utf8Match = /filename\*=UTF-8''([^;\r\n]+)/i.exec(header);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim());
+    } catch {
+      // fall back to plain filename
+    }
+  }
+  const quotedMatch = /filename="([^"\r\n]+)"/i.exec(header);
+  if (quotedMatch?.[1]) return quotedMatch[1];
+  const bareMatch = /filename=([^;\r\n]+)/i.exec(header);
+  if (bareMatch?.[1]) return bareMatch[1].trim();
+  return fallback;
+}
+
+function createTextDownloadRequest(config: HazyClientConfig) {
+  return async function requestTextDownload(
+    path: string,
+    fallbackFilename: string,
+    query: Record<string, string | number | boolean | undefined> = {},
+    signal?: AbortSignal
+  ): Promise<ExportResult> {
+    const url = new URL(`/v1${path}`, config.baseUrl);
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) url.searchParams.set(key, String(value));
+    }
+    const token = await config.getToken();
+    const profileId = config.getProfileId?.() ?? null;
+    const res = await fetch(url, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(profileId ? { "X-Hazy-Profile-Id": profileId } : {}),
+      },
+      signal,
+    });
+    if (!res.ok) {
+      const json = (await res.json().catch(() => null)) as Envelope<never> | null;
+      if (json && "error" in json) {
+        throw new ApiClientError(
+          json.error.code,
+          json.error.message,
+          res.status,
+          json.error.details
+        );
+      }
+      throw new ApiClientError("internal_error", `Request failed (${res.status})`, res.status);
+    }
+    const content = await res.text();
+    const contentType = res.headers.get("content-type") ?? "text/plain; charset=utf-8";
+    const filename = parseFilenameFromContentDisposition(
+      res.headers.get("content-disposition"),
+      fallbackFilename
+    );
+    return { content, filename, contentType };
+  };
+}
+
 function createRequest(config: HazyClientConfig) {
   return async function request<T>(path: string, init: RequestInitLite = {}): Promise<T> {
     const url = new URL(`/v1${path}`, config.baseUrl);
@@ -142,9 +203,19 @@ export interface ConnectAuthorizeInput {
   codeChallengeMethod: "S256";
 }
 
+function exportQuery(options?: ExportOptions): Record<string, string | undefined> {
+  return {
+    format: options?.format,
+    includeContent:
+      options?.includeContent !== undefined ? String(options.includeContent) : undefined,
+    includeNotes: options?.includeNotes !== undefined ? String(options.includeNotes) : undefined,
+  };
+}
+
 export function createHazyClient(config: HazyClientConfig) {
   const request = createRequest(config);
   const requestBinary = createBinaryRequest(config);
+  const requestTextDownload = createTextDownloadRequest(config);
 
   return {
     items: {
@@ -261,6 +332,30 @@ export function createHazyClient(config: HazyClientConfig) {
         request<ConnectCodeDTO>("/connect/authorize", { method: "POST", body: input }),
       apps: () => request<{ items: ConnectedAppDTO[] }>("/connect/apps"),
       revoke: (id: string) => request<{ id: string }>(`/connect/apps/${id}`, { method: "DELETE" }),
+    },
+
+    export: {
+      item: (id: string, options?: ExportOptions, signal?: AbortSignal) =>
+        requestTextDownload(
+          `/export/items/${id}`,
+          `hazy-item.${options?.format ?? "md"}`,
+          exportQuery(options),
+          signal
+        ),
+      items: (ids: string[], options?: ExportOptions, signal?: AbortSignal) =>
+        requestTextDownload(
+          "/export/items",
+          `hazy-items.${options?.format ?? "md"}`,
+          { ...exportQuery(options), ids: ids.join(",") },
+          signal
+        ),
+      collection: (id: string, options?: ExportOptions, signal?: AbortSignal) =>
+        requestTextDownload(
+          `/export/collections/${id}`,
+          `hazy-collection.${options?.format ?? "md"}`,
+          exportQuery(options),
+          signal
+        ),
     },
   };
 }

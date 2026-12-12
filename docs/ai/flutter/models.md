@@ -194,6 +194,19 @@ class Profile {
 ### ConnectCodeDTO / ConnectTokenDTO（Web・第三者クライアント用）
 `{ code }`（`POST /v1/connect/authorize`）、`{ accessToken, tokenType: "Bearer", clientName }`（`POST /v1/connect/token`）。
 
+## Export 系（`format=json`）
+
+### ExportItemDTO
+`id`, `url`, `domain: String?`, `title: String?`, `description: String?`, `summary: String?`, `summaryLines: List<String>`, `tags: List<String>`, `contentLanguage: String?`, `estimatedReadMinutes: int?`, `createdAt`, `updatedAt`, `note?: { id, title, markdown, updatedAt }?`（`includeNotes=true` 時）, `extractedText?: String?`（`includeContent=true` 時）。
+
+### ExportItemsPayloadDTO — `GET /v1/export/items?format=json` / `items/:id`
+```json
+{ "exportedAt": "ISO", "profile": "private", "sourceCount": 1, "items": [ ExportItemDTO ] }
+```
+
+### ExportCollectionPayloadDTO — `GET /v1/export/collections/:id?format=json`
+`ExportItemsPayloadDTO` + `collection: { id, name, description, summary, summaryUpdatedAt, createdAt }`。
+
 ## その他の小さな封筒
 
 | エンドポイント | `data` の形 |

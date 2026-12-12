@@ -170,3 +170,59 @@ export type EntityProfilesDTO = {
   id: string;
   profileIds: string[];
 };
+
+export type ExportFormat = "md" | "json";
+
+export type ExportOptions = {
+  format?: ExportFormat;
+  includeContent?: boolean;
+  includeNotes?: boolean;
+};
+
+export type ExportResult = {
+  content: string;
+  filename: string;
+  contentType: string;
+};
+
+export type ExportItemNoteDTO = {
+  id: string;
+  title: string;
+  markdown: string;
+  updatedAt: string;
+};
+
+export type ExportItemDTO = {
+  id: string;
+  url: string;
+  domain: string | null;
+  title: string | null;
+  description: string | null;
+  summary: string | null;
+  summaryLines: string[];
+  tags: string[];
+  contentLanguage: string | null;
+  estimatedReadMinutes: number | null;
+  createdAt: string;
+  updatedAt: string;
+  note?: ExportItemNoteDTO | null;
+  extractedText?: string | null;
+};
+
+export type ExportItemsPayloadDTO = {
+  exportedAt: string;
+  profile: string;
+  sourceCount: number;
+  items: ExportItemDTO[];
+};
+
+export type ExportCollectionPayloadDTO = ExportItemsPayloadDTO & {
+  collection: {
+    id: string;
+    name: string;
+    description: string | null;
+    summary: string | null;
+    summaryUpdatedAt: string | null;
+    createdAt: string;
+  };
+};
