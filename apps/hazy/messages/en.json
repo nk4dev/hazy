@@ -196,5 +196,16 @@
     "assignUpdated": "Updated profile assignment.",
     "assignFailed": "Couldn't update profiles.",
     "atLeastOneProfile": "Select at least one profile."
+  },
+  "export": {
+    "button": "Export",
+    "copyForGemini": "Copy for Gemini",
+    "exportMarkdown": "Export for Gemini (.md)",
+    "exportJson": "Export JSON (.json)",
+    "includeContent": "Include full extracted text",
+    "copied": "Copied Markdown for Gemini.",
+    "copyFailed": "Couldn't copy to clipboard.",
+    "downloaded": "Downloaded {filename}.",
+    "failed": "Export failed."
   }
 }

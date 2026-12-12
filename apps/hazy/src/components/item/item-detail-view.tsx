@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Favicon } from "@/components/favicon";
+import { ExportMenuButton } from "@/components/export/export-menu-button";
 import { AddToCollectionButton } from "@/components/item/add-to-collection-button";
 import { EditableField } from "@/components/item/editable-field";
 import { ItemTagsEditor } from "@/components/item/item-tags-editor";
@@ -23,6 +24,12 @@ import { ProfileSelectorButton } from "@/components/profile/profile-selector-but
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  copyExportResult,
+  downloadExportResult,
+  type ExportAction,
+  useExportItemMutation,
+} from "@/hooks/use-export";
 import {
   useDownloadItemImageMutation,
   useItemQuery,
@@ -42,12 +49,14 @@ const X_DOMAINS = new Set(["x.com", "twitter.com"]);
 export function ItemDetailView({ id }: { id: string }) {
   const t = useTranslations("item");
   const tCommon = useTranslations("common");
+  const tExport = useTranslations("export");
   const tProfiles = useTranslations("profiles");
   const { activeProfile } = useProfile();
   const { data: item, isLoading } = useItemQuery(id);
   const refetch = useRefetchItemMutation(id);
   const update = useUpdateItemMutation(id);
   const setProfiles = useSetItemProfilesMutation(id);
+  const exportItem = useExportItemMutation();
   const del = useDeleteItemMutation();
   const downloadImage = useDownloadItemImageMutation(id);
   const router = useRouter();
@@ -108,6 +117,32 @@ export function ItemDetailView({ id }: { id: string }) {
     }
     commitField("ogImageUrl", trimmed);
     setEditingThumbnail(false);
+  }
+
+  function handleExport(
+    action: ExportAction,
+    options: { format?: "md" | "json"; includeContent?: boolean }
+  ) {
+    exportItem.mutate(
+      { id, options },
+      {
+        onSuccess: async (result) => {
+          if (action === "copy") {
+            try {
+              await copyExportResult(result);
+              toast.success(tExport("copied"));
+            } catch {
+              toast.error(tExport("copyFailed"));
+            }
+            return;
+          }
+          downloadExportResult(result);
+          toast.success(tExport("downloaded", { filename: result.filename }));
+        },
+        onError: (error) =>
+          toast.error(error instanceof Error ? error.message : tExport("failed")),
+      }
+    );
   }
 
   const setReadLaterStatus = useSetReadLaterStatus();
@@ -310,6 +345,7 @@ export function ItemDetailView({ id }: { id: string }) {
             });
           }}
         />
+        <ExportMenuButton isPending={exportItem.isPending} onExport={handleExport} />
         {item.domain && X_DOMAINS.has(item.domain) && (
           <Button
             variant="outline"

@@ -4,6 +4,7 @@ import { Loader2, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { CollectionPreview } from "@/components/collections/collection-preview";
+import { ExportMenuButton } from "@/components/export/export-menu-button";
 import { ItemCard } from "@/components/library/item-card";
 import { ItemRow } from "@/components/library/item-row";
 import { useProfile } from "@/components/profile/profile-provider";
@@ -17,11 +18,18 @@ import {
   useSetCollectionProfilesMutation,
   useSummarizeCollectionMutation,
 } from "@/hooks/use-collections";
+import {
+  copyExportResult,
+  downloadExportResult,
+  type ExportAction,
+  useExportCollectionMutation,
+} from "@/hooks/use-export";
 import { useViewMode } from "@/hooks/use-view-mode";
 import { useRouter } from "@/i18n/navigation";
 
 export function CollectionDetailView({ id }: { id: string }) {
   const t = useTranslations("collections");
+  const tExport = useTranslations("export");
   const tProfiles = useTranslations("profiles");
   const router = useRouter();
   const { activeProfile } = useProfile();
@@ -29,6 +37,7 @@ export function CollectionDetailView({ id }: { id: string }) {
   const removeFromCollection = useRemoveFromCollectionMutation();
   const summarize = useSummarizeCollectionMutation(id);
   const setProfiles = useSetCollectionProfilesMutation(id);
+  const exportCollection = useExportCollectionMutation();
   const [view, setView] = useViewMode("hazy:collection-detail-view-mode");
 
   if (isLoading) {
@@ -53,6 +62,32 @@ export function CollectionDetailView({ id }: { id: string }) {
       onError: (error) =>
         toast.error(error instanceof Error ? error.message : t("aiSummaryError")),
     });
+
+  const handleExport = (
+    action: ExportAction,
+    options: { format?: "md" | "json"; includeContent?: boolean }
+  ) => {
+    exportCollection.mutate(
+      { id, options },
+      {
+        onSuccess: async (result) => {
+          if (action === "copy") {
+            try {
+              await copyExportResult(result);
+              toast.success(tExport("copied"));
+            } catch {
+              toast.error(tExport("copyFailed"));
+            }
+            return;
+          }
+          downloadExportResult(result);
+          toast.success(tExport("downloaded", { filename: result.filename }));
+        },
+        onError: (error) =>
+          toast.error(error instanceof Error ? error.message : tExport("failed")),
+      }
+    );
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-8">
@@ -97,6 +132,11 @@ export function CollectionDetailView({ id }: { id: string }) {
                 )}
                 {summarize.isPending ? t("aiSummaryPending") : t("aiSummarize")}
               </Button>
+              <ExportMenuButton
+                isPending={exportCollection.isPending}
+                showContentToggle
+                onExport={handleExport}
+              />
               <ViewModeToggle view={view} onChange={setView} />
             </>
           )}

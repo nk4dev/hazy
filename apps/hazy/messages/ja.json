@@ -196,5 +196,16 @@
     "assignUpdated": "プロファイルの登録先を更新しました。",
     "assignFailed": "プロファイルの更新に失敗しました。",
     "atLeastOneProfile": "最低 1 つのプロファイルを選択してください。"
+  },
+  "export": {
+    "button": "エクスポート",
+    "copyForGemini": "Gemini 用にコピー",
+    "exportMarkdown": "Gemini 用に書き出し (.md)",
+    "exportJson": "JSON で書き出し (.json)",
+    "includeContent": "抽出本文を含める",
+    "copied": "Gemini 用 Markdown をコピーしました。",
+    "copyFailed": "クリップボードにコピーできませんでした。",
+    "downloaded": "{filename} をダウンロードしました。",
+    "failed": "エクスポートに失敗しました。"
   }
 }
