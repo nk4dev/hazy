@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  "@parcel/watcher": true
+  "@swc/core": true
+  agent-browser: true
+  core-js: true
+  esbuild: true
+  workerd: true

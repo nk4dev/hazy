@@ -25,10 +25,10 @@ client; there are no route handlers, no Clerk and no DB.
   `deploymentId` in `next.config.ts`). Connecting from there makes the tunnel
   origin the token's `clientOrigin`, so it gets its own token.
 - Deploy: OpenNext → Cloudflare Worker `hazy-dash` (`wrangler.jsonc`, custom domain
-  `dash.hz.nknighta.me`). `bun run cf:build && bun run cf:deploy` from this directory;
+  `dash.hz.nknighta.me`). `pnpm run cf:build && pnpm run cf:deploy` from this directory;
   no secrets or vars needed (production URLs are the defaults in `src/lib/env.ts`).
 
-`bun run dev --filter=hazy-dash`, `bun run test` (PKCE vector), `check-types`, `lint`.
+`pnpm run dev --filter=hazy-dash`, `pnpm run test` (PKCE vector), `check-types`, `lint`.
 Fonts come from a Google Fonts `<link>` in `layout.tsx`, not `next/font`: the
 `next/font/google` Turbopack dev loader failed intermittently here.
 

@@ -1,8 +1,7 @@
 {
   "name": "hazy-repo",
   "private": true,
-  "packageManager": "bun@1.4.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
@@ -25,8 +24,5 @@
     "@playwright/test": "^1.62.1",
     "agent-browser": "^0.35.1",
     "turbo": "^2"
-  },
-  "trustedDependencies": [
-    "agent-browser"
-  ]
+  }
 }

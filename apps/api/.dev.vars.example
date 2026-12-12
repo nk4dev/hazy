@@ -1,5 +1,5 @@
 # apps/api local config. Copy to `.dev.vars` (gitignored). Used by both
-# `bun run dev` (tsx --env-file) and `wrangler dev`.
+# `pnpm run dev` (tsx --env-file) and `wrangler dev`.
 
 # --- Database ---
 # Local dev (tsx / @hono/node-server, real Node): the hazy-note dev DB over

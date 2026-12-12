@@ -23,19 +23,19 @@ saved in hazy shows up in hazy-note's library and vice versa.
 ## Getting started
 
 ```bash
-bun install
+pnpm install
 # packages/db/.env.local + apps/*/.env.local + apps/api/.dev.vars
 #   — DATABASE_URL, Clerk, OpenRouter
-bun run dev     # turbo: api on :8787, hazy-note on :3000, hazy on :3100
+pnpm run dev     # turbo: api on :8787, hazy-note on :3000, hazy on :3100
 ```
 
 hazy dev needs `NEXT_PUBLIC_API_URL=http://localhost:8787` in `apps/hazy/.env.local`.
 
 Local Postgres for development: `apps/hazy-note/scripts/localdb.sh start`
 (user-owned PG on `127.0.0.1:5433`, no Docker). Then, from `packages/db/`:
-`bun db:push && bun db:trigger`.
+`pnpm db:push && pnpm db:trigger`.
 
-## Tasks (`bun run <task>` at the root → `turbo run`)
+## Tasks (`pnpm run <task>` at the root → `turbo run`)
 
 | Task | |
 |---|---|
@@ -57,12 +57,12 @@ Three independent Cloudflare Workers, each on its own custom domain:
 | `hazy` (`apps/hazy`) | `hz.nknighta.me` | OpenNext |
 | `hazy-note` (`apps/hazy-note`) | `note.hz.nknighta.me` | OpenNext |
 
-- **`apps/api`** — `bun run deploy --filter=api`, then `wrangler secret put …`
+- **`apps/api`** — `pnpm run deploy --filter=api`, then `wrangler secret put …`
   from `apps/api/` for `DATABASE_URL`, `CLERK_SECRET_KEY`,
   `CLERK_WEBHOOK_SIGNING_SECRET`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`,
   `OPENROUTER_API_KEY`. Clerk dashboard webhook →
   `https://api.hz.nknighta.me/v1/webhooks/clerk`.
-- **`apps/hazy`** / **`apps/hazy-note`** — `bun run cf:deploy --filter=<app>`,
+- **`apps/hazy`** / **`apps/hazy-note`** — `pnpm run cf:deploy --filter=<app>`,
   then `wrangler secret put …` for `DATABASE_URL` (hazy-note only),
   `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `OPENROUTER_API_KEY`
   (hazy-note only). `NEXT_PUBLIC_*` (incl. hazy's `NEXT_PUBLIC_API_URL`) are

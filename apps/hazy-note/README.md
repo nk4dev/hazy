@@ -25,9 +25,9 @@ URLの霧を、自分の言葉に落とすまでの一本道 — 取り込み �
 
 ```bash
 # リポジトリルートで
-bun install
-bun run dev                    # turbo: hazy-note :3000 / hazy :3100
-bun run dev --filter=hazy-note # この app だけ
+pnpm install
+pnpm run dev                    # turbo: hazy-note :3000 / hazy :3100
+pnpm run dev --filter=hazy-note # この app だけ
 ```
 
 `next/font/google`（Inter / Noto Sans JP）の取得にネットワークが要ります。
@@ -92,7 +92,7 @@ lib/db/         index.ts (= @repo/db の getDb) / repo.ts / current-user.ts / se
 e2e/            Playwright（auth.setup.ts で Clerk チケットサインイン → storageState）
 design-source/  元の Claude Design プロジェクト（Hazy Note.dc.html ほか）
 scripts/localdb.sh       隔離開発用のローカル PG（`127.0.0.1:5433`）
-scripts/sync-from-neon.sh  Neon（本番）のデータをローカル DB にコピー（`NEON_DATABASE_URL=… bun run db:sync-from-neon`）
+scripts/sync-from-neon.sh  Neon（本番）のデータをローカル DB にコピー（`NEON_DATABASE_URL=… pnpm run db:sync-from-neon`）
 ```
 
 スキーマ・マイグレーション・`db:*` スクリプトは `packages/db`（`packages/db/README.md`）。
@@ -100,8 +100,8 @@ scripts/sync-from-neon.sh  Neon（本番）のデータをローカル DB にコ
 ## テスト
 
 ```
-bun run test        # lib/ のユニットテスト（bun:test）— lib/search.ts のランキングなど
-bun run test:e2e    # Playwright。dev サーバが起動していれば再利用する
+pnpm run test        # lib/ のユニットテスト（vitest）— lib/search.ts のランキングなど
+pnpm run test:e2e    # Playwright。dev サーバが起動していれば再利用する
 ```
 
 Playwright のサインインは Clerk のチケット方式（バックエンドが既存ユーザーの

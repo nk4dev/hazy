@@ -7,9 +7,9 @@
 --
 -- drizzle's migrator decides what to run purely by comparing `created_at`
 -- (the journal's `when`, in ms) against the newest row here. Insert a row
--- for 0000 and `bun run db:migrate` will apply only 0001, 0002, 0003.
+-- for 0000 and `pnpm run db:migrate` will apply only 0001, 0002, 0003.
 --
--- Run this ONCE against such a database, before the first `bun run db:migrate`,
+-- Run this ONCE against such a database, before the first `pnpm run db:migrate`,
 -- from packages/db/:
 --
 --   psql "$DATABASE_URL" -f scripts/register-baseline.sql

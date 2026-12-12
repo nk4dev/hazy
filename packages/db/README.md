@@ -39,11 +39,11 @@ migrating.
 
 | Command | What |
 |---|---|
-| `bun db:generate` | Diff `schema.ts` against the migration snapshots → new SQL. |
-| `bun db:migrate` | Apply pending migrations (tracked in `drizzle.__drizzle_migrations`). |
-| `bun db:push` | Push the schema straight to the DB (no migration file). |
-| `bun db:trigger` | (Re-)apply `sql/search-vector-trigger.sql`. |
-| `bun db:studio` | Drizzle Studio. |
+| `pnpm db:generate` | Diff `schema.ts` against the migration snapshots → new SQL. |
+| `pnpm db:migrate` | Apply pending migrations (tracked in `drizzle.__drizzle_migrations`). |
+| `pnpm db:push` | Push the schema straight to the DB (no migration file). |
+| `pnpm db:trigger` | (Re-)apply `sql/search-vector-trigger.sql`. |
+| `pnpm db:studio` | Drizzle Studio. |
 
 ### First migrate against a database hazy already `db:push`-ed
 
@@ -52,14 +52,14 @@ must be skipped while `0001`+ still run:
 
 ```bash
 psql "$DATABASE_URL" -f scripts/register-baseline.sql   # once
-bun db:migrate
+pnpm db:migrate
 ```
 
 drizzle decides what to run by comparing `created_at` (ms); the script seeds a
 row for `0000` (`1787944616065`) so only later migrations apply.
 
 The production Neon DB has **no** migration history (`drizzle.__drizzle_migrations`
-is empty) — `bun db:migrate` there restarts at `0000` and fails. Apply new
+is empty) — `pnpm db:migrate` there restarts at `0000` and fails. Apply new
 migration files directly instead, e.g. `psql "$DATABASE_URL" -1 -f migrations/0008_high_katie_power.sql`
 (applied this way on 2026-10-26).
 

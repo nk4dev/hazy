@@ -23,8 +23,8 @@ call goes through `@repo/api-client`:
 
 # Package manager
 
-`bun`, not npm/yarn. `bun install` at the repo root, `bun add <pkg> --filter hazy`,
-`bun run <task>` (→ `turbo`, `--filter=hazy` to scope). One `bun.lock` at the root.
+`pnpm`, not npm/yarn. `pnpm install` at the repo root, `pnpm add <pkg> --filter hazy`,
+`pnpm run <task>` (→ `turbo`, `--filter=hazy` to scope). One `pnpm-lock.yaml` at the root.
 
 # Deploy
 

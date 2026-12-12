@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 import { pkceChallenge, randomToken } from "./pkce";
 
 test("S256 challenge matches RFC 7636 Appendix B", async () => {

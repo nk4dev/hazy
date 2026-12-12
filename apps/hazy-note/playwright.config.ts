@@ -44,7 +44,7 @@ export default defineConfig({
   // Reuse the dev server if one is already up (that's the common local case);
   // otherwise start it.
   webServer: {
-    command: "bun run --filter hazy-note dev",
+    command: "pnpm --filter hazy-note dev",
     url: healthURL,
     reuseExistingServer: true,
     timeout: 120_000,

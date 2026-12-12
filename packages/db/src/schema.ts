@@ -548,7 +548,7 @@ export const graphSnapshotsRelations = relations(graphSnapshots, ({ one }) => ({
 }));
 
 // Re-exported for the hand-written search-vector trigger (see
-// sql/search-vector-trigger.sql, applied via `bun db:trigger`) — kept here so
+// sql/search-vector-trigger.sql, applied via `pnpm db:trigger`) — kept here so
 // schema.ts stays the single source of truth for the column names it references.
 export const searchVectorSourceColumns = sql`setweight(to_tsvector('simple', coalesce(title, '')), 'A') ||
   setweight(to_tsvector('simple', array_to_string(coalesce(tags, ARRAY[]::text[]), ' ')), 'A') ||

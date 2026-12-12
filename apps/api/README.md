@@ -48,9 +48,9 @@ src/
 ## Dev / deploy
 
 ```bash
-bun run dev --filter=api      # tsx watch, real Node, :8787, reads .dev.vars
-bun run preview --filter=api  # wrangler dev (workerd) — point .dev.vars DATABASE_URL at a Neon branch
-bun run deploy --filter=api   # wrangler deploy
+pnpm run dev --filter=api      # tsx watch, real Node, :8787, reads .dev.vars
+pnpm run preview --filter=api  # wrangler dev (workerd) — point .dev.vars DATABASE_URL at a Neon branch
+pnpm run deploy --filter=api   # wrangler deploy
 ```
 
 Node dev uses the postgres.js TCP driver for a `127.0.0.1` `DATABASE_URL`;

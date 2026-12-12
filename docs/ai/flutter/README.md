@@ -13,7 +13,7 @@ Cloudflare Worker）。このディレクトリはその `/v1/**` JSON API を
 | 環境 | URL |
 |---|---|
 | 本番 | `https://api.hz.nknighta.me` |
-| ローカル | `http://localhost:8787`（`bun run dev --filter=api`） |
+| ローカル | `http://localhost:8787`（`pnpm run dev --filter=api`） |
 
 パスは常に `<baseUrl>/v1/...`。`GET /health`（`/v1` の外）だけ認証不要。
 

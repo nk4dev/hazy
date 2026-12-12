@@ -13,7 +13,7 @@ The app's own look is the **Nocturne** design system — the `@theme` tokens
 what every existing screen uses; keep using it.
 
 **shadcn/ui** is also set up (preset `base-lyra`, `@base-ui/react`, hugeicons):
-`components.json`, `components/ui/*`, `lib/utils.ts` `cn()`. `bunx shadcn add
+`components.json`, `components/ui/*`, `lib/utils.ts` `cn()`. `pnpm dlx shadcn add
 <name>` for new primitives. Its token layer (`@theme inline` + `.dark` in
 globals.css) is namespaced (`--background`, `--primary`, …) and does **not**
 touch Nocturne's `--color-accent` / `--radius-{sm,md,lg}`. `<html class="dark">`
@@ -68,7 +68,7 @@ notes + non-note sources to `SearchDoc[]`; `textSearch` / `tagSearch` /
   `ai.answerSearchChat` (OpenRouter `chat()`, keyword-retrieved shortlist as
   context, `[n]` citations parsed back to sources). Stateless — no `ask_*` rows.
 
-Tests: `lib/search.test.ts` (`bun test`), `e2e/*.spec.ts` (Playwright).
+Tests: `lib/search.test.ts` (`vitest`), `e2e/*.spec.ts` (Playwright).
 
 # The note editor
 
@@ -90,11 +90,11 @@ body is a Quill **Delta** stored in `notes.body` (jsonb `ops` array).
 
 # Rules
 
-- `bun`, not npm/yarn. `bun add <pkg> --filter hazy-note`. One `bun.lock` at the root.
-- Schema changes → `packages/db/src/schema.ts` only, then `bun db:generate`.
+- `pnpm`, not npm/yarn. `pnpm add <pkg> --filter hazy-note`. One `pnpm-lock.yaml` at the root.
+- Schema changes → `packages/db/src/schema.ts` only, then `pnpm db:generate`.
 - Local dev DB: `scripts/localdb.sh` (`127.0.0.1:5433`). Deploy: OpenNext →
   Cloudflare Worker `hazy-note`; secrets via `wrangler secret put`.
-- Tests: `bun run test` (unit, `bun:test`, `lib/`), `bun run test:e2e`
+- Tests: `pnpm run test` (unit, `vitest`, `lib/`), `pnpm run test:e2e`
   (Playwright, `e2e/`). E2E auth needs `E2E_CLERK_USER_EMAIL` + `CLERK_SECRET_KEY`;
   without them the signed-in specs skip. See `README.md` › テスト.
 

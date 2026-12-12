@@ -13,7 +13,7 @@ only needs Clerk (for `<ClerkProvider>` + the server-side redirect gate in
 ## Dev
 
 ```bash
-bun run dev --filter=hazy   # :3100 — needs apps/api on :8787
+pnpm run dev --filter=hazy   # :3100 — needs apps/api on :8787
 ```
 
 `apps/hazy/.env.local`:
@@ -29,7 +29,7 @@ CLERK_SECRET_KEY=...
 ## Deploy
 
 OpenNext → Cloudflare Workers (`wrangler.jsonc`, `open-next.config.ts`).
-`bun run cf:deploy --filter=hazy`. Set `NEXT_PUBLIC_API_URL=https://api.hz.nknighta.me`
+`pnpm run cf:deploy --filter=hazy`. Set `NEXT_PUBLIC_API_URL=https://api.hz.nknighta.me`
 as a Worker var. The cross-origin API call carries a Clerk session token as
 `Authorization: Bearer`; `apps/api`'s CORS allowlist must include this app's
 origin (`CORS_ALLOWED_ORIGINS`).

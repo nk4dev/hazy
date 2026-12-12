@@ -16,7 +16,7 @@ Hazy" — so it is also the reference client for that flow.
 
 ```bash
 cp .env.example .env.local   # production hazy + API by default
-bun run dev --filter=hazy-dash   # http://localhost:3200
+pnpm run dev --filter=hazy-dash   # http://localhost:3200
 ```
 
 Open it, press **Connect with Hazy**, approve on hz.nknighta.me, and you are

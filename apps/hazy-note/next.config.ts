@@ -26,7 +26,7 @@ export default function config(phase: string): NextConfig {
     // which statically import `postgres` and `@neondatabase/serverless`. Next
     // only traces each package's Node entry, not `postgres/cf/*` (the `workerd`
     // export condition esbuild follows), so force the whole packages in. Globs
-    // are project-relative; bun's hoisted linker keeps these at the monorepo root.
+    // are project-relative; pnpm's hoisted linker keeps these at the monorepo root.
     outputFileTracingIncludes: {
       "/**": [
         "../../node_modules/postgres/**/*",

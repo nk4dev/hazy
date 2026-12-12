@@ -4,8 +4,8 @@
 # schema (run the migrations first). The local DB is TRUNCATEd.
 #
 #   NEON_DATABASE_URL='postgresql://…neon.tech/neondb?sslmode=require' \
-#     bun run db:sync-from-neon           # from the repo root or apps/hazy-note/
-#   bun run db:sync-from-neon -y          # skip the prompt
+#     pnpm run db:sync-from-neon           # from the repo root or apps/hazy-note/
+#   pnpm run db:sync-from-neon -y          # skip the prompt
 #
 # NEON_DATABASE_URL   required (or a `…neon.tech…` line in packages/db/.env.local)
 # LOCAL_DATABASE_URL  default postgresql://hazy@127.0.0.1:5433/hazy

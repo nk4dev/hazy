@@ -10,7 +10,7 @@
     "format": "biome format --write .",
     "check": "biome check --write .",
     "check-types": "tsc --noEmit",
-    "test": "bun test src/",
+    "test": "vitest run src/",
     "cf:build": "opennextjs-cloudflare build",
     "cf:deploy": "opennextjs-cloudflare deploy",
     "cf:preview": "opennextjs-cloudflare preview"
@@ -35,6 +35,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "tailwindcss": "^4",
     "typescript": "^5",
+    "vitest": "^3",
     "wrangler": "^4.123.0"
   }
 }

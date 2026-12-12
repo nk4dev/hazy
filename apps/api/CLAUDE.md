@@ -28,10 +28,10 @@ for the route surface.
 - Runtime = workerd (prod) / Node (dev). `process.env` is populated from
   `wrangler.jsonc` vars + `wrangler secret`. Keep the `lib/*` code Workers-safe
   (no `fs`, no `node:*` beyond what's already there).
-- `bun run dev --filter=api` (Node, :8787, reads `.dev.vars`).
-  `bun run deploy --filter=api` = `wrangler deploy`. Secrets: `wrangler secret put`
+- `pnpm run dev --filter=api` (Node, :8787, reads `.dev.vars`).
+  `pnpm run deploy --filter=api` = `wrangler deploy`. Secrets: `wrangler secret put`
   from `apps/api/` (never in `wrangler.jsonc`).
 
 # Package manager
 
-`bun`. `bun add <pkg> --filter api`. One `bun.lock` at the repo root.
+`pnpm`. `pnpm add <pkg> --filter api`. One `pnpm-lock.yaml` at the repo root.
