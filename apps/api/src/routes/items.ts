@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, gt, lt, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, notInArray, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { readLaterState, savedUrlProfiles, savedUrls } from "@/db/schema";
 import { summarizeItem } from "@/lib/ai/summarize-item";
 import { ApiError, NotFoundError, ValidationError } from "@/lib/api/errors";
+import { parseUuidParam } from "@/lib/api/params";
 import { ok } from "@/lib/api/response";
 import {
   getSavedUrlProfileIds,
@@ -21,6 +22,7 @@ import type { AppEnv } from "@/types/hono";
 export const items = new Hono<AppEnv>();
 
 async function loadOwnedItem(userId: string, profileId: string, id: string) {
+  parseUuidParam(id, "item ID");
   const db = getDb();
   const row = await db.query.savedUrls.findFirst({
     where: and(eq(savedUrls.id, id), eq(savedUrls.userId, userId), savedUrlInProfile(profileId)),
@@ -56,24 +58,37 @@ items.get("/", async (c) => {
   });
   const db = getDb();
 
-  let cursorCreatedAt: Date | undefined;
-  if (cursor) {
-    const cursorRow = await db.query.savedUrls.findFirst({ where: eq(savedUrls.id, cursor) });
-    cursorCreatedAt = cursorRow?.createdAt;
-  }
-
   const conditions = [eq(savedUrls.userId, user.id), savedUrlInProfile(profile.id)];
-  if (cursorCreatedAt) {
-    conditions.push(
+  if (cursor) {
+    const cursorRow = await db.query.savedUrls.findFirst({
+      where: and(
+        eq(savedUrls.id, cursor),
+        eq(savedUrls.userId, user.id),
+        savedUrlInProfile(profile.id)
+      ),
+    });
+    if (!cursorRow) {
+      throw new ValidationError("Invalid cursor.");
+    }
+    const cursorCondition =
       sort === "newest"
-        ? lt(savedUrls.createdAt, cursorCreatedAt)
-        : gt(savedUrls.createdAt, cursorCreatedAt)
-    );
+        ? or(
+            lt(savedUrls.createdAt, cursorRow.createdAt),
+            and(eq(savedUrls.createdAt, cursorRow.createdAt), lt(savedUrls.id, cursorRow.id))
+          )
+        : or(
+            gt(savedUrls.createdAt, cursorRow.createdAt),
+            and(eq(savedUrls.createdAt, cursorRow.createdAt), gt(savedUrls.id, cursorRow.id))
+          );
+    if (cursorCondition) conditions.push(cursorCondition);
   }
 
   const rows = await db.query.savedUrls.findMany({
     where: and(...conditions),
-    orderBy: sort === "newest" ? [desc(savedUrls.createdAt)] : [asc(savedUrls.createdAt)],
+    orderBy:
+      sort === "newest"
+        ? [desc(savedUrls.createdAt), desc(savedUrls.id)]
+        : [asc(savedUrls.createdAt), asc(savedUrls.id)],
     limit: limit + 1,
     with: { readLaterState: true },
   });
@@ -279,7 +294,7 @@ items.post("/:id/refetch", async (c) => {
             updatedAt: new Date(),
           }
     )
-    .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id)))
+    .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id), savedUrlInProfile(profile.id)))
     .returning();
 
   return ok(serializeSavedUrl(updated));
@@ -288,7 +303,8 @@ items.post("/:id/refetch", async (c) => {
 items.post("/:id/summarize", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
-  const result = await summarizeItem(user.id, c.req.param("id"), profile.id);
+  const id = parseUuidParam(c.req.param("id"), "item ID");
+  const result = await summarizeItem(user.id, id, profile.id);
   return ok(result);
 });
 

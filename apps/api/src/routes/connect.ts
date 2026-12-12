@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { apiTokens, connectCodes } from "@/db/schema";
 import { ApiError, NotFoundError } from "@/lib/api/errors";
+import { parseUuidParam } from "@/lib/api/params";
 import { ok } from "@/lib/api/response";
 import { API_TOKEN_PREFIX, pkceChallenge, randomSecret, sha256Hex } from "@/lib/auth/api-token";
 import type { AppEnv } from "@/types/hono";
@@ -91,7 +92,7 @@ connect.get("/apps", async (c) => {
 
 connect.delete("/apps/:id", async (c) => {
   const user = c.get("user");
-  const id = c.req.param("id");
+  const id = parseUuidParam(c.req.param("id"), "connected app ID");
   const [row] = await getDb()
     .update(apiTokens)
     .set({ revokedAt: new Date() })

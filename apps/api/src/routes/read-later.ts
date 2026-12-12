@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { readLaterState, savedUrls } from "@/db/schema";
 import { NotFoundError } from "@/lib/api/errors";
+import { parseUuidParam } from "@/lib/api/params";
 import { ok } from "@/lib/api/response";
 import { savedUrlInProfile } from "@/lib/auth/profile";
 import { bucketReadLaterItems } from "@/lib/read-later/bucketing";
@@ -90,7 +91,7 @@ const patchSchema = z.object({
 readLater.patch("/:itemId", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
-  const itemId = c.req.param("itemId");
+  const itemId = parseUuidParam(c.req.param("itemId"), "item ID");
   const body = patchSchema.parse(await c.req.json());
   const db = getDb();
 

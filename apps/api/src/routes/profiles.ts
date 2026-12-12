@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { profiles } from "@/db/schema";
 import { ApiError, NotFoundError, ValidationError } from "@/lib/api/errors";
+import { parseUuidParam } from "@/lib/api/params";
 import { ok } from "@/lib/api/response";
 import { ensureUserProfiles, type AppProfile } from "@/lib/auth/profile";
 import type { AppEnv } from "@/types/hono";
@@ -55,7 +56,7 @@ profilesRoute.post("/", async (c) => {
 
 profilesRoute.patch("/:id", async (c) => {
   const user = c.get("user");
-  const id = c.req.param("id");
+  const id = parseUuidParam(c.req.param("id"), "profile ID");
   const body = updateProfileSchema.parse(await c.req.json());
   const db = getDb();
 
@@ -84,7 +85,7 @@ profilesRoute.patch("/:id", async (c) => {
 
 profilesRoute.delete("/:id", async (c) => {
   const user = c.get("user");
-  const id = c.req.param("id");
+  const id = parseUuidParam(c.req.param("id"), "profile ID");
   const db = getDb();
 
   const all = await ensureUserProfiles(user.id);

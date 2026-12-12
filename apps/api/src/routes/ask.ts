@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { askMessages, askThreadProfiles, askThreads } from "@/db/schema";
 import { runAskPipeline } from "@/lib/ai/ask-pipeline";
 import { NotFoundError, ValidationError } from "@/lib/api/errors";
+import { parseUuidParam } from "@/lib/api/params";
 import { ok } from "@/lib/api/response";
 import {
   askThreadInProfile,
@@ -23,6 +24,7 @@ const askSchema = z.object({
 });
 
 async function loadOwnedThread(userId: string, profileId: string, id: string) {
+  parseUuidParam(id, "thread ID");
   const db = getDb();
   const thread = await db.query.askThreads.findFirst({
     where: and(eq(askThreads.id, id), eq(askThreads.userId, userId), askThreadInProfile(profileId)),
@@ -177,7 +179,7 @@ const messageSchema = z.object({
 ask.post("/threads/:id/messages", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
-  const threadId = c.req.param("id");
+  const threadId = parseUuidParam(c.req.param("id"), "thread ID");
   const { question, answerLanguageOverride, collectionIds } = messageSchema.parse(
     await c.req.json()
   );

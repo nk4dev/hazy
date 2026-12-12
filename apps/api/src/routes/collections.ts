@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { collectionItems, collectionProfiles, collections, savedUrls } from "@/db/schema";
 import { summarizeCollection } from "@/lib/ai/summarize-collection";
 import { NotFoundError } from "@/lib/api/errors";
+import { parseUuidParam } from "@/lib/api/params";
 import { ok } from "@/lib/api/response";
 import {
   collectionInProfile,
@@ -20,6 +21,7 @@ export const collections_ = new Hono<AppEnv>();
 const PREVIEW_IMAGES_PER_COLLECTION = 4;
 
 async function loadOwnedCollection(userId: string, profileId: string, id: string) {
+  parseUuidParam(id, "collection ID");
   const db = getDb();
   const collection = await db.query.collections.findFirst({
     where: and(eq(collections.id, id), eq(collections.userId, userId), collectionInProfile(profileId)),
@@ -246,7 +248,7 @@ collections_.delete("/:id/items/:savedUrlId", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
   const id = c.req.param("id");
-  const savedUrlId = c.req.param("savedUrlId");
+  const savedUrlId = parseUuidParam(c.req.param("savedUrlId"), "saved URL ID");
   const db = getDb();
 
   await loadOwnedCollection(user.id, profile.id, id);
@@ -263,7 +265,7 @@ const summarizeSchema = z.object({ locale: z.enum(["en", "ja"]).optional() });
 collections_.post("/:id/summarize", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
-  const id = c.req.param("id");
+  const id = parseUuidParam(c.req.param("id"), "collection ID");
   const { locale } = summarizeSchema.parse(await c.req.json().catch(() => ({})));
   const result = await summarizeCollection(user.id, id, locale, profile.id);
   return ok(result);
