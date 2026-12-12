@@ -81,6 +81,7 @@ CORS はブラウザだけの制約。Flutter（モバイル / デスクトッ�
 | [`search.md`](./search.md) | 検索 | キーワード + `domain:` / `tag:` フィルタ |
 | [`me.md`](./me.md) | プロフィール | 自分の情報、UI 言語・通知設定 |
 | [`profiles.md`](./profiles.md) | プロファイル | プロファイルの一覧・作成・リネーム・削除、複数プロファイル割り当て |
+| [`export.md`](./export.md) | エクスポート | Gemini 向け Markdown / JSON 書き出し |
 | [`connect.md`](./connect.md) | 連携アプリ | 連携中アプリの一覧・解除（Connect with Hazy） |
 
 ## 最小の疎通確認（Dart）

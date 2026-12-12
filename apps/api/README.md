@@ -18,6 +18,8 @@ on failure:
 | `read-later` | `GET /`, `GET /stats`, `PATCH /:itemId` |
 | `search` | `GET /` |
 | `me` | `GET /`, `PATCH /` |
+| `profiles` | `GET /`, `POST /`, `PATCH /:id`, `DELETE /:id` |
+| `export` | `GET /items`, `GET /items/:id`, `GET /collections/:id` (`format=md\|json`, `includeContent`, `includeNotes`) |
 | `webhooks` | `POST /clerk` — Svix-verified, no auth middleware |
 
 `GET /health` is unauthenticated. The DTO shapes are the contract in

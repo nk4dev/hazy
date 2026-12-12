@@ -7,6 +7,7 @@ import { authMiddleware } from "@/middleware/auth";
 import { ask } from "@/routes/ask";
 import { collections_ } from "@/routes/collections";
 import { connect, connectToken } from "@/routes/connect";
+import { exportRoute } from "@/routes/export";
 import { items } from "@/routes/items";
 import { me } from "@/routes/me";
 import { profilesRoute } from "@/routes/profiles";
@@ -41,6 +42,7 @@ export function createApp() {
       },
       allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
       allowHeaders: ["Content-Type", "Authorization", "X-Hazy-Profile-Id"],
+      exposeHeaders: ["Content-Disposition"],
       credentials: false,
       maxAge: 86400,
     })
@@ -66,6 +68,7 @@ export function createApp() {
   v1.route("/search", search);
   v1.route("/me", me);
   v1.route("/profiles", profilesRoute);
+  v1.route("/export", exportRoute);
   v1.route("/connect", connect);
   app.route("/v1", v1);
 
