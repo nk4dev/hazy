@@ -73,3 +73,20 @@ export function useRemoveFromCollectionMutation() {
     },
   });
 }
+
+export function useSetCollectionProfilesMutation(id: string) {
+  const client = useHazyClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (profileIds: string[]) => client.collections.setProfiles(id, profileIds),
+    onSuccess: (result) => {
+      queryClient.setQueryData(
+        ["collections", id],
+        (prev: CollectionDetailDTO | undefined) =>
+          prev ? { ...prev, profileIds: result.profileIds } : prev
+      );
+      queryClient.invalidateQueries({ queryKey: ["collections", id] });
+      queryClient.invalidateQueries({ queryKey: ["collections"] });
+    },
+  });
+}

@@ -4,23 +4,30 @@ import {
   Clock,
   Download,
   ExternalLink,
+  ImagePlus,
   Loader2,
   NotebookPen,
+  Pencil,
   RefreshCw,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Favicon } from "@/components/favicon";
 import { AddToCollectionButton } from "@/components/item/add-to-collection-button";
 import { EditableField } from "@/components/item/editable-field";
 import { ItemTagsEditor } from "@/components/item/item-tags-editor";
+import { useProfile } from "@/components/profile/profile-provider";
+import { ProfileSelectorButton } from "@/components/profile/profile-selector-button";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useDownloadItemImageMutation,
   useItemQuery,
   useRefetchItemMutation,
+  useSetItemProfilesMutation,
   useUpdateItemMutation,
 } from "@/hooks/use-item";
 import { useDeleteItemMutation } from "@/hooks/use-items";
@@ -34,12 +41,18 @@ const X_DOMAINS = new Set(["x.com", "twitter.com"]);
 
 export function ItemDetailView({ id }: { id: string }) {
   const t = useTranslations("item");
+  const tCommon = useTranslations("common");
+  const tProfiles = useTranslations("profiles");
+  const { activeProfile } = useProfile();
   const { data: item, isLoading } = useItemQuery(id);
   const refetch = useRefetchItemMutation(id);
   const update = useUpdateItemMutation(id);
+  const setProfiles = useSetItemProfilesMutation(id);
   const del = useDeleteItemMutation();
   const downloadImage = useDownloadItemImageMutation(id);
   const router = useRouter();
+  const [editingThumbnail, setEditingThumbnail] = useState(false);
+  const [thumbnailDraft, setThumbnailDraft] = useState("");
 
   function handleDownloadImage() {
     downloadImage.mutate(undefined, {
@@ -60,7 +73,7 @@ export function ItemDetailView({ id }: { id: string }) {
     });
   }
 
-  function commitField(field: "title" | "domain", next: string | null) {
+  function commitField(field: "title" | "domain" | "summary" | "ogImageUrl", next: string | null) {
     update.mutate(
       { [field]: next },
       {
@@ -68,6 +81,33 @@ export function ItemDetailView({ id }: { id: string }) {
           toast.error(error instanceof Error ? error.message : "Something went wrong."),
       }
     );
+  }
+
+  function startThumbnailEdit() {
+    setThumbnailDraft(item?.ogImageUrl ?? "");
+    setEditingThumbnail(true);
+  }
+
+  function handleThumbnailSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = thumbnailDraft.trim();
+    if (!trimmed) {
+      commitField("ogImageUrl", null);
+      setEditingThumbnail(false);
+      return;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        toast.error(t("invalidThumbnailUrl"));
+        return;
+      }
+    } catch {
+      toast.error(t("invalidThumbnailUrl"));
+      return;
+    }
+    commitField("ogImageUrl", trimmed);
+    setEditingThumbnail(false);
   }
 
   const setReadLaterStatus = useSetReadLaterStatus();
@@ -132,14 +172,69 @@ export function ItemDetailView({ id }: { id: string }) {
         />
       </h1>
 
-      {item.ogImageUrl && (
-        // biome-ignore lint/performance/noImgElement: arbitrary external OG image, not worth next/image's overhead
-        <img
-          src={item.ogImageUrl}
-          alt=""
-          className="mb-5 w-full rounded-lg object-cover"
-          style={{ maxHeight: 320 }}
-        />
+      {editingThumbnail ? (
+        <form onSubmit={handleThumbnailSubmit} className="mb-5 flex flex-col gap-2 rounded-lg border border-border/70 bg-card p-3">
+          <label htmlFor="hz-thumbnail-url" className="text-xs font-medium text-muted-foreground">
+            {t("thumbnail")}
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              id="hz-thumbnail-url"
+              type="url"
+              autoFocus
+              value={thumbnailDraft}
+              onChange={(e) => setThumbnailDraft(e.target.value)}
+              placeholder={t("thumbnailPlaceholder")}
+              className="min-w-0 flex-1"
+            />
+            <Button type="submit" size="sm" disabled={update.isPending}>
+              {tCommon("save")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setEditingThumbnail(false)}
+            >
+              {tCommon("cancel")}
+            </Button>
+          </div>
+        </form>
+      ) : item.ogImageUrl ? (
+        <div className="relative mb-5">
+          {/* biome-ignore lint/performance/noImgElement: arbitrary external OG image, not worth next/image's overhead */}
+          <img
+            src={item.ogImageUrl}
+            alt=""
+            className="w-full rounded-lg object-cover"
+            style={{ maxHeight: 320 }}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon-sm"
+            aria-label={t("editField", { field: t("thumbnail") })}
+            className="absolute top-2 right-2 shadow-sm"
+            onClick={startThumbnailEdit}
+            disabled={update.isPending}
+          >
+            <Pencil className="size-3.5" />
+          </Button>
+        </div>
+      ) : (
+        <div className="mb-4">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-muted-foreground hover:text-foreground"
+            onClick={startThumbnailEdit}
+            disabled={update.isPending}
+          >
+            <ImagePlus className="size-3.5" />
+            {t("addThumbnail")}
+          </Button>
+        </div>
       )}
 
       {item.fetchStatus === "error" && (
@@ -153,6 +248,25 @@ export function ItemDetailView({ id }: { id: string }) {
           {item.description}
         </p>
       )}
+
+      <div className="mb-6 flex flex-col gap-1.5">
+        <span className="text-xs font-medium text-muted-foreground">{t("summary")}</span>
+        <EditableField
+          value={item.summary}
+          placeholder={t("addSummary")}
+          label={t("summary")}
+          pending={update.isPending}
+          onCommit={(next) => commitField("summary", next)}
+          multiline
+          wrap
+          className="w-full"
+          valueClassName={
+            item.summary
+              ? "max-w-prose text-[15px] leading-relaxed text-foreground/90"
+              : "text-sm text-muted-foreground"
+          }
+        />
+      </div>
 
       <ItemTagsEditor item={item} />
 
@@ -180,6 +294,22 @@ export function ItemDetailView({ id }: { id: string }) {
           {t("readLater")}
         </Button>
         <AddToCollectionButton savedUrlId={id} />
+        <ProfileSelectorButton
+          selectedProfileIds={item.profileIds}
+          isPending={setProfiles.isPending}
+          onSave={(nextProfileIds) => {
+            setProfiles.mutate(nextProfileIds, {
+              onSuccess: () => {
+                toast.success(tProfiles("assignUpdated"));
+                if (activeProfile && !nextProfileIds.includes(activeProfile.id)) {
+                  router.push("/library");
+                }
+              },
+              onError: (error) =>
+                toast.error(error instanceof Error ? error.message : tProfiles("assignFailed")),
+            });
+          }}
+        />
         {item.domain && X_DOMAINS.has(item.domain) && (
           <Button
             variant="outline"

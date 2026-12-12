@@ -74,7 +74,12 @@
     "editField": "{field}を編集",
     "tags": "タグ",
     "addTag": "タグを追加",
-    "removeTag": "タグ「{tag}」を削除"
+    "removeTag": "タグ「{tag}」を削除",
+    "thumbnail": "サムネイル",
+    "addThumbnail": "サムネイルURLを追加",
+    "thumbnailPlaceholder": "https://example.com/image.png",
+    "invalidThumbnailUrl": "有効な http:// または https:// の画像URLを入力してください。",
+    "addSummary": "要約を追加"
   },
   "ask": {
     "placeholder": "保存したものについて聞いてみましょう…",
@@ -186,6 +191,10 @@
     "active": "使用中",
     "rename": "名前を変更",
     "delete": "削除",
-    "lastProfileHint": "プロファイルは最低 1 つ必要です。"
+    "lastProfileHint": "プロファイルは最低 1 つ必要です。",
+    "assignProfiles": "プロファイル",
+    "assignUpdated": "プロファイルの登録先を更新しました。",
+    "assignFailed": "プロファイルの更新に失敗しました。",
+    "atLeastOneProfile": "最低 1 つのプロファイルを選択してください。"
   }
 }

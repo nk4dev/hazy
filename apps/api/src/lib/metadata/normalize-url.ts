@@ -1,4 +1,5 @@
 import { ValidationError } from "@/lib/api/errors";
+import { isSafeExternalUrl } from "@/lib/metadata/url-safety";
 
 const TRACKING_PARAM_PREFIXES = ["utm_"];
 const TRACKING_PARAMS = new Set(["fbclid", "gclid", "msclkid", "mc_cid", "mc_eid", "igshid"]);
@@ -17,6 +18,9 @@ export function parseAndNormalizeUrl(raw: string): {
 
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new ValidationError("Only http:// and https:// links can be saved.");
+  }
+  if (!isSafeExternalUrl(parsed)) {
+    throw new ValidationError("Links to private or local addresses cannot be saved.");
   }
 
   const normalized = new URL(parsed.toString());

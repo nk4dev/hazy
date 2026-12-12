@@ -8,6 +8,7 @@ import type {
   CollectionSummaryDTO,
   ConnectCodeDTO,
   ConnectedAppDTO,
+  EntityProfilesDTO,
   MeDTO,
   PaginatedResponse,
   ProfileDTO,
@@ -118,6 +119,7 @@ export interface ItemPatch {
   title?: string | null;
   domain?: string | null;
   summary?: string | null;
+  ogImageUrl?: string | null;
   tags?: string[];
 }
 
@@ -160,6 +162,11 @@ export function createHazyClient(config: HazyClientConfig) {
         request<SavedUrlDTO>(`/items/${id}/refetch`, { method: "POST" }),
       summarize: (id: string) =>
         request<SavedUrlDTO>(`/items/${id}/summarize`, { method: "POST" }),
+      setProfiles: (id: string, profileIds: string[]) =>
+        request<EntityProfilesDTO>(`/items/${id}/profiles`, {
+          method: "PATCH",
+          body: { profileIds },
+        }),
       downloadImage: (id: string) => requestBinary(`/items/${id}/image`),
     },
 
@@ -187,6 +194,11 @@ export function createHazyClient(config: HazyClientConfig) {
           method: "POST",
           body: { locale },
         }),
+      setProfiles: (id: string, profileIds: string[]) =>
+        request<EntityProfilesDTO>(`/collections/${id}/profiles`, {
+          method: "PATCH",
+          body: { profileIds },
+        }),
     },
 
     ask: {
@@ -200,6 +212,11 @@ export function createHazyClient(config: HazyClientConfig) {
         request<AskResponseDTO>(`/ask/threads/${threadId}/messages`, {
           method: "POST",
           body: input,
+        }),
+      setThreadProfiles: (id: string, profileIds: string[]) =>
+        request<EntityProfilesDTO>(`/ask/threads/${id}/profiles`, {
+          method: "PATCH",
+          body: { profileIds },
         }),
     },
 

@@ -1,11 +1,17 @@
-import { and, count, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { collectionItems, collections, savedUrls } from "@/db/schema";
+import { collectionItems, collectionProfiles, collections, savedUrls } from "@/db/schema";
 import { summarizeCollection } from "@/lib/ai/summarize-collection";
 import { NotFoundError } from "@/lib/api/errors";
 import { ok } from "@/lib/api/response";
+import {
+  collectionInProfile,
+  getCollectionProfileIds,
+  savedUrlInProfile,
+  validateOwnedProfileIds,
+} from "@/lib/auth/profile";
 import { serializeCollection, serializeSavedUrl } from "@/lib/serializers";
 import type { AppEnv } from "@/types/hono";
 
@@ -16,11 +22,7 @@ const PREVIEW_IMAGES_PER_COLLECTION = 4;
 async function loadOwnedCollection(userId: string, profileId: string, id: string) {
   const db = getDb();
   const collection = await db.query.collections.findFirst({
-    where: and(
-      eq(collections.id, id),
-      eq(collections.userId, userId),
-      eq(collections.profileId, profileId)
-    ),
+    where: and(eq(collections.id, id), eq(collections.userId, userId), collectionInProfile(profileId)),
   });
   if (!collection) throw new NotFoundError("Collection");
   return collection;
@@ -66,7 +68,7 @@ collections_.get("/", async (c) => {
     .select({ collection: collections, itemCount: count(collectionItems.id) })
     .from(collections)
     .leftJoin(collectionItems, eq(collectionItems.collectionId, collections.id))
-    .where(and(eq(collections.userId, user.id), eq(collections.profileId, profile.id)))
+    .where(and(eq(collections.userId, user.id), collectionInProfile(profile.id)))
     .groupBy(collections.id)
     .orderBy(collections.createdAt);
 
@@ -99,7 +101,14 @@ collections_.post("/", async (c) => {
     .values({ userId: user.id, profileId: profile.id, ...body })
     .returning();
 
-  return ok(serializeCollection(row, 0), { status: 201 });
+  await db
+    .insert(collectionProfiles)
+    .values({ collectionId: row.id, profileId: profile.id })
+    .onConflictDoNothing({
+      target: [collectionProfiles.collectionId, collectionProfiles.profileId],
+    });
+
+  return ok(serializeCollection(row, 0, [], [profile.id]), { status: 201 });
 });
 
 collections_.get("/:id", async (c) => {
@@ -109,18 +118,21 @@ collections_.get("/:id", async (c) => {
   const collection = await loadOwnedCollection(user.id, profile.id, id);
   const db = getDb();
 
-  const rows = await db.query.collectionItems.findMany({
-    where: eq(collectionItems.collectionId, id),
-    with: { savedUrl: { with: { readLaterState: true } } },
-    orderBy: (t, { desc: d }) => [d(t.createdAt)],
-  });
+  const [rows, profileIds] = await Promise.all([
+    db.query.collectionItems.findMany({
+      where: eq(collectionItems.collectionId, id),
+      with: { savedUrl: { with: { readLaterState: true } } },
+      orderBy: (t, { desc: d }) => [d(t.createdAt)],
+    }),
+    getCollectionProfileIds(collection.id, collection.profileId),
+  ]);
 
   const itemDtos = rows
     .filter((r): r is typeof r & { savedUrl: NonNullable<typeof r.savedUrl> } => Boolean(r.savedUrl))
     .map((r) => serializeSavedUrl(r.savedUrl, r.savedUrl.readLaterState));
 
   return ok({
-    ...serializeCollection(collection, itemDtos.length),
+    ...serializeCollection(collection, itemDtos.length, [], profileIds),
     items: itemDtos,
   });
 });
@@ -135,17 +147,51 @@ collections_.patch("/:id", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
   const id = c.req.param("id");
-  await loadOwnedCollection(user.id, profile.id, id);
+  const existing = await loadOwnedCollection(user.id, profile.id, id);
   const body = patchSchema.parse(await c.req.json());
   const db = getDb();
   const [updated] = await db
     .update(collections)
     .set({ ...body, updatedAt: new Date() })
-    .where(
-      and(eq(collections.id, id), eq(collections.userId, user.id), eq(collections.profileId, profile.id))
-    )
+    .where(and(eq(collections.id, id), eq(collections.userId, user.id)))
     .returning();
-  return ok(serializeCollection(updated, 0));
+  const profileIds = await getCollectionProfileIds(id, existing.profileId);
+  return ok(serializeCollection(updated, 0, [], profileIds));
+});
+
+const profilesPatchSchema = z.object({
+  profileIds: z.array(z.string().uuid()).min(1),
+});
+
+collections_.patch("/:id/profiles", async (c) => {
+  const user = c.get("user");
+  const profile = c.get("profile");
+  const id = c.req.param("id");
+  const existing = await loadOwnedCollection(user.id, profile.id, id);
+  const body = profilesPatchSchema.parse(await c.req.json());
+  const validIds = await validateOwnedProfileIds(user.id, body.profileIds);
+  const db = getDb();
+
+  if (!validIds.includes(existing.profileId)) {
+    await db
+      .update(collections)
+      .set({ profileId: validIds[0], updatedAt: new Date() })
+      .where(and(eq(collections.id, id), eq(collections.userId, user.id)));
+  }
+
+  await db
+    .delete(collectionProfiles)
+    .where(
+      and(eq(collectionProfiles.collectionId, id), notInArray(collectionProfiles.profileId, validIds))
+    );
+  await db
+    .insert(collectionProfiles)
+    .values(validIds.map((profileId) => ({ collectionId: id, profileId })))
+    .onConflictDoNothing({
+      target: [collectionProfiles.collectionId, collectionProfiles.profileId],
+    });
+
+  return ok({ id, profileIds: validIds });
 });
 
 collections_.delete("/:id", async (c) => {
@@ -154,11 +200,7 @@ collections_.delete("/:id", async (c) => {
   const id = c.req.param("id");
   await loadOwnedCollection(user.id, profile.id, id);
   const db = getDb();
-  await db
-    .delete(collections)
-    .where(
-      and(eq(collections.id, id), eq(collections.userId, user.id), eq(collections.profileId, profile.id))
-    );
+  await db.delete(collections).where(and(eq(collections.id, id), eq(collections.userId, user.id)));
   return ok({ id });
 });
 
@@ -176,14 +218,14 @@ collections_.post("/:id/items", async (c) => {
       where: and(
         eq(collections.id, id),
         eq(collections.userId, user.id),
-        eq(collections.profileId, profile.id)
+        collectionInProfile(profile.id)
       ),
     }),
     db.query.savedUrls.findFirst({
       where: and(
         eq(savedUrls.id, savedUrlId),
         eq(savedUrls.userId, user.id),
-        eq(savedUrls.profileId, profile.id)
+        savedUrlInProfile(profile.id)
       ),
     }),
   ]);
@@ -207,14 +249,7 @@ collections_.delete("/:id/items/:savedUrlId", async (c) => {
   const savedUrlId = c.req.param("savedUrlId");
   const db = getDb();
 
-  const collection = await db.query.collections.findFirst({
-    where: and(
-      eq(collections.id, id),
-      eq(collections.userId, user.id),
-      eq(collections.profileId, profile.id)
-    ),
-  });
-  if (!collection) throw new NotFoundError("Collection");
+  await loadOwnedCollection(user.id, profile.id, id);
 
   await db
     .delete(collectionItems)

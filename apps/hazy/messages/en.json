@@ -74,7 +74,12 @@
     "editField": "Edit {field}",
     "tags": "Tags",
     "addTag": "Add tag",
-    "removeTag": "Remove tag {tag}"
+    "removeTag": "Remove tag {tag}",
+    "thumbnail": "Thumbnail",
+    "addThumbnail": "Add thumbnail URL",
+    "thumbnailPlaceholder": "https://example.com/image.png",
+    "invalidThumbnailUrl": "Enter a valid http:// or https:// image URL.",
+    "addSummary": "Add summary"
   },
   "ask": {
     "placeholder": "Ask about something you saved…",
@@ -186,6 +191,10 @@
     "active": "Active",
     "rename": "Rename",
     "delete": "Delete",
-    "lastProfileHint": "At least one profile is required."
+    "lastProfileHint": "At least one profile is required.",
+    "assignProfiles": "Profiles",
+    "assignUpdated": "Updated profile assignment.",
+    "assignFailed": "Couldn't update profiles.",
+    "atLeastOneProfile": "Select at least one profile."
   }
 }

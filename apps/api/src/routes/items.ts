@@ -1,13 +1,19 @@
-import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, notInArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { readLaterState, savedUrls } from "@/db/schema";
+import { readLaterState, savedUrlProfiles, savedUrls } from "@/db/schema";
 import { summarizeItem } from "@/lib/ai/summarize-item";
-import { ApiError, NotFoundError } from "@/lib/api/errors";
+import { ApiError, NotFoundError, ValidationError } from "@/lib/api/errors";
 import { ok } from "@/lib/api/response";
+import {
+  getSavedUrlProfileIds,
+  savedUrlInProfile,
+  validateOwnedProfileIds,
+} from "@/lib/auth/profile";
 import { fetchUrlMetadata } from "@/lib/metadata/fetch-metadata";
 import { parseAndNormalizeUrl } from "@/lib/metadata/normalize-url";
+import { fetchSafeExternal, isSafeExternalUrl } from "@/lib/metadata/url-safety";
 import { toFxTwitterUrl } from "@/lib/metadata/x-fallback";
 import { serializeSavedUrl } from "@/lib/serializers";
 import type { AppEnv } from "@/types/hono";
@@ -17,7 +23,7 @@ export const items = new Hono<AppEnv>();
 async function loadOwnedItem(userId: string, profileId: string, id: string) {
   const db = getDb();
   const row = await db.query.savedUrls.findFirst({
-    where: and(eq(savedUrls.id, id), eq(savedUrls.userId, userId), eq(savedUrls.profileId, profileId)),
+    where: and(eq(savedUrls.id, id), eq(savedUrls.userId, userId), savedUrlInProfile(profileId)),
     with: { readLaterState: true },
   });
   if (!row) throw new NotFoundError("Saved URL");
@@ -56,7 +62,7 @@ items.get("/", async (c) => {
     cursorCreatedAt = cursorRow?.createdAt;
   }
 
-  const conditions = [eq(savedUrls.userId, user.id), eq(savedUrls.profileId, profile.id)];
+  const conditions = [eq(savedUrls.userId, user.id), savedUrlInProfile(profile.id)];
   if (cursorCreatedAt) {
     conditions.push(
       sort === "newest"
@@ -93,12 +99,13 @@ items.post("/", async (c) => {
   const existing = await db.query.savedUrls.findFirst({
     where: and(
       eq(savedUrls.userId, user.id),
-      eq(savedUrls.profileId, profile.id),
+      savedUrlInProfile(profile.id),
       eq(savedUrls.normalizedUrl, normalizedUrl)
     ),
   });
   if (existing) {
-    return ok(serializeSavedUrl(existing), { status: 200 });
+    const profileIds = await getSavedUrlProfileIds(existing.id, existing.profileId);
+    return ok(serializeSavedUrl(existing, null, profileIds), { status: 200 });
   }
 
   const result = await fetchUrlMetadata(cleanUrl);
@@ -134,22 +141,38 @@ items.post("/", async (c) => {
     )
     .returning();
 
+  await db
+    .insert(savedUrlProfiles)
+    .values({ savedUrlId: row.id, profileId: profile.id })
+    .onConflictDoNothing({ target: [savedUrlProfiles.savedUrlId, savedUrlProfiles.profileId] });
+
   await db.insert(readLaterState).values({ userId: user.id, savedUrlId: row.id });
 
-  return ok(serializeSavedUrl(row), { status: 201 });
+  return ok(serializeSavedUrl(row, null, [profile.id]), { status: 201 });
 });
 
 items.get("/:id", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
   const row = await loadOwnedItem(user.id, profile.id, c.req.param("id"));
-  return ok(serializeSavedUrl(row, row.readLaterState));
+  const profileIds = await getSavedUrlProfileIds(row.id, row.profileId);
+  return ok(serializeSavedUrl(row, row.readLaterState, profileIds));
 });
 
 const patchSchema = z.object({
   summary: z.string().max(4000).nullable().optional(),
   title: z.string().max(500).nullable().optional(),
   domain: z.string().max(255).nullable().optional(),
+  ogImageUrl: z
+    .string()
+    .trim()
+    .url()
+    .max(2048)
+    .refine((value) => isSafeExternalUrl(new URL(value)), {
+      message: "Thumbnail URL must use a safe public http:// or https:// address.",
+    })
+    .nullable()
+    .optional(),
   tags: z.array(z.string()).max(100).optional(),
 });
 
@@ -157,7 +180,7 @@ items.patch("/:id", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
   const id = c.req.param("id");
-  await loadOwnedItem(user.id, profile.id, id);
+  const existing = await loadOwnedItem(user.id, profile.id, id);
   const { tags, ...body } = patchSchema.parse(await c.req.json());
   const db = getDb();
   const [updated] = await db
@@ -167,9 +190,52 @@ items.patch("/:id", async (c) => {
       ...(tags ? { tags: normalizeTags(tags) } : {}),
       updatedAt: new Date(),
     })
-    .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id), eq(savedUrls.profileId, profile.id)))
+    .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id)))
     .returning();
-  return ok(serializeSavedUrl(updated));
+  const profileIds = await getSavedUrlProfileIds(id, existing.profileId);
+  return ok(serializeSavedUrl(updated, existing.readLaterState, profileIds));
+});
+
+const profilesPatchSchema = z.object({
+  profileIds: z.array(z.string().uuid()).min(1),
+});
+
+items.patch("/:id/profiles", async (c) => {
+  const user = c.get("user");
+  const profile = c.get("profile");
+  const id = c.req.param("id");
+  const existing = await loadOwnedItem(user.id, profile.id, id);
+  const body = profilesPatchSchema.parse(await c.req.json());
+  const validIds = await validateOwnedProfileIds(user.id, body.profileIds);
+  const db = getDb();
+
+  if (!validIds.includes(existing.profileId)) {
+    try {
+      await db
+        .update(savedUrls)
+        .set({ profileId: validIds[0], updatedAt: new Date() })
+        .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id)));
+    } catch (error) {
+      const code = (error as { code?: string; cause?: { code?: string } } | null)?.cause?.code
+        ?? (error as { code?: string } | null)?.code;
+      if (code === "23505") {
+        throw new ApiError(409, "conflict", "This URL already exists in the target profile.");
+      }
+      throw error;
+    }
+  }
+
+  await db
+    .delete(savedUrlProfiles)
+    .where(
+      and(eq(savedUrlProfiles.savedUrlId, id), notInArray(savedUrlProfiles.profileId, validIds))
+    );
+  await db
+    .insert(savedUrlProfiles)
+    .values(validIds.map((profileId) => ({ savedUrlId: id, profileId })))
+    .onConflictDoNothing({ target: [savedUrlProfiles.savedUrlId, savedUrlProfiles.profileId] });
+
+  return ok({ id, profileIds: validIds });
 });
 
 items.delete("/:id", async (c) => {
@@ -178,9 +244,7 @@ items.delete("/:id", async (c) => {
   const id = c.req.param("id");
   await loadOwnedItem(user.id, profile.id, id);
   const db = getDb();
-  await db
-    .delete(savedUrls)
-    .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id), eq(savedUrls.profileId, profile.id)));
+  await db.delete(savedUrls).where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id)));
   return ok({ id });
 });
 
@@ -189,10 +253,7 @@ items.post("/:id/refetch", async (c) => {
   const profile = c.get("profile");
   const id = c.req.param("id");
   const db = getDb();
-  const existing = await db.query.savedUrls.findFirst({
-    where: and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id), eq(savedUrls.profileId, profile.id)),
-  });
-  if (!existing) throw new NotFoundError("Saved URL");
+  const existing = await loadOwnedItem(user.id, profile.id, id);
 
   const result = await fetchUrlMetadata(existing.url);
 
@@ -258,12 +319,13 @@ items.get("/:id/image", async (c) => {
 
   let imageResponse: Response;
   try {
-    imageResponse = await fetch(imageUrl, {
-      redirect: "follow",
+    const result = await fetchSafeExternal(imageUrl, {
       signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS),
       headers: { "User-Agent": "HazyBot/1.0 (+https://hazy.app; link preview fetcher)" },
     });
-  } catch {
+    imageResponse = result.response;
+  } catch (error) {
+    if (error instanceof ValidationError) throw error;
     throw new ApiError(502, "image_fetch_failed", "Could not fetch the image.");
   }
   if (!imageResponse.ok || !imageResponse.body) {

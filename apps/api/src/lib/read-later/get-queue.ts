@@ -23,13 +23,16 @@ export async function getReadLaterQueue(userId: string, profileId?: string): Pro
         and(eq(readLaterState.status, "snoozed"), lte(readLaterState.snoozedUntil, now))
       )
     ),
-    with: { savedUrl: true },
+    with: { savedUrl: { with: { profileLinks: true } } },
   });
 
   return rows
     .filter(
       (row): row is typeof row & { savedUrl: NonNullable<typeof row.savedUrl> } =>
-        Boolean(row.savedUrl) && (!profileId || row.savedUrl.profileId === profileId)
+        Boolean(row.savedUrl) &&
+        (!profileId ||
+          row.savedUrl.profileId === profileId ||
+          row.savedUrl.profileLinks.some((link) => link.profileId === profileId))
     )
     .map((row) => ({ ...row.savedUrl, readLater: row }));
 }

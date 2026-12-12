@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { readLaterState, savedUrls } from "@/db/schema";
 import { NotFoundError } from "@/lib/api/errors";
 import { ok } from "@/lib/api/response";
+import { savedUrlInProfile } from "@/lib/auth/profile";
 import { bucketReadLaterItems } from "@/lib/read-later/bucketing";
 import { getReadLaterQueue } from "@/lib/read-later/get-queue";
 import { serializeSavedUrl } from "@/lib/serializers";
@@ -46,17 +47,22 @@ readLater.get("/stats", async (c) => {
         eq(readLaterState.status, "read"),
         gte(readLaterState.markedReadAt, weekAgo)
       ),
-      with: { savedUrl: true },
+      with: { savedUrl: { with: { profileLinks: true } } },
     }),
     db.query.savedUrls.findMany({
       where: and(
         eq(savedUrls.userId, user.id),
-        eq(savedUrls.profileId, profile.id),
+        savedUrlInProfile(profile.id),
         gte(savedUrls.createdAt, weekAgo)
       ),
     }),
   ]);
-  const readRows = readRowsRaw.filter((r) => r.savedUrl?.profileId === profile.id);
+  const readRows = readRowsRaw.filter(
+    (r) =>
+      r.savedUrl &&
+      (r.savedUrl.profileId === profile.id ||
+        r.savedUrl.profileLinks.some((link) => link.profileId === profile.id))
+  );
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const dayStart = new Date(Date.now() - (6 - i) * DAY_MS);
@@ -92,7 +98,7 @@ readLater.patch("/:itemId", async (c) => {
     where: and(
       eq(savedUrls.id, itemId),
       eq(savedUrls.userId, user.id),
-      eq(savedUrls.profileId, profile.id)
+      savedUrlInProfile(profile.id)
     ),
   });
   if (!owned) throw new NotFoundError("Saved URL");

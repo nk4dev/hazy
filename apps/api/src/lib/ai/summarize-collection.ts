@@ -4,6 +4,7 @@ import { collectionItems, collections, userPreferences } from "@/db/schema";
 import { askOpenRouter } from "@/lib/ai/openrouter";
 import { buildCollectionSummaryPrompt } from "@/lib/ai/prompt-templates";
 import { NotFoundError, ServiceNotConfiguredError, ValidationError } from "@/lib/api/errors";
+import { collectionInProfile } from "@/lib/auth/profile";
 import { isOpenRouterConfigured } from "@/env";
 
 export type CollectionSummary = { summary: string; summaryUpdatedAt: string };
@@ -23,7 +24,7 @@ export async function summarizeCollection(
     where: and(
       eq(collections.id, collectionId),
       eq(collections.userId, userId),
-      ...(profileId ? [eq(collections.profileId, profileId)] : [])
+      ...(profileId ? [collectionInProfile(profileId)] : [])
     ),
   });
   if (!collection) throw new NotFoundError("Collection");

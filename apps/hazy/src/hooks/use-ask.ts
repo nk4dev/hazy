@@ -51,3 +51,15 @@ export function useAskFollowUpMutation(threadId: string) {
     },
   });
 }
+
+export function useSetAskThreadProfilesMutation(threadId: string) {
+  const client = useHazyClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (profileIds: string[]) => client.ask.setThreadProfiles(threadId, profileIds),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ask", "threads", threadId] });
+      queryClient.invalidateQueries({ queryKey: ["ask", "threads"] });
+    },
+  });
+}

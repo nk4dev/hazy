@@ -155,6 +155,57 @@ export const savedUrls = pgTable(
   ]
 );
 
+export const savedUrlProfiles = pgTable(
+  "saved_url_profiles",
+  {
+    savedUrlId: uuid("saved_url_id")
+      .notNull()
+      .references(() => savedUrls.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("saved_url_profiles_unique").on(table.savedUrlId, table.profileId),
+    index("saved_url_profiles_profile_id_idx").on(table.profileId),
+  ]
+);
+
+export const collectionProfiles = pgTable(
+  "collection_profiles",
+  {
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("collection_profiles_unique").on(table.collectionId, table.profileId),
+    index("collection_profiles_profile_id_idx").on(table.profileId),
+  ]
+);
+
+export const askThreadProfiles = pgTable(
+  "ask_thread_profiles",
+  {
+    askThreadId: uuid("ask_thread_id")
+      .notNull()
+      .references(() => askThreads.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("ask_thread_profiles_unique").on(table.askThreadId, table.profileId),
+    index("ask_thread_profiles_profile_id_idx").on(table.profileId),
+  ]
+);
+
 export const readLaterState = pgTable(
   "read_later_state",
   {
@@ -486,11 +537,15 @@ export const profilesRelations = relations(profiles, ({ one, many }) => ({
   savedUrls: many(savedUrls),
   collections: many(collections),
   askThreads: many(askThreads),
+  savedUrlLinks: many(savedUrlProfiles),
+  collectionLinks: many(collectionProfiles),
+  askThreadLinks: many(askThreadProfiles),
 }));
 
 export const savedUrlsRelations = relations(savedUrls, ({ one, many }) => ({
   user: one(users, { fields: [savedUrls.userId], references: [users.id] }),
   profile: one(profiles, { fields: [savedUrls.profileId], references: [profiles.id] }),
+  profileLinks: many(savedUrlProfiles),
   readLaterState: one(readLaterState, {
     fields: [savedUrls.id],
     references: [readLaterState.savedUrlId],
@@ -506,6 +561,17 @@ export const savedUrlsRelations = relations(savedUrls, ({ one, many }) => ({
   }),
 }));
 
+export const savedUrlProfilesRelations = relations(savedUrlProfiles, ({ one }) => ({
+  savedUrl: one(savedUrls, {
+    fields: [savedUrlProfiles.savedUrlId],
+    references: [savedUrls.id],
+  }),
+  profile: one(profiles, {
+    fields: [savedUrlProfiles.profileId],
+    references: [profiles.id],
+  }),
+}));
+
 export const readLaterStateRelations = relations(readLaterState, ({ one }) => ({
   user: one(users, { fields: [readLaterState.userId], references: [users.id] }),
   savedUrl: one(savedUrls, {
@@ -517,7 +583,19 @@ export const readLaterStateRelations = relations(readLaterState, ({ one }) => ({
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
   user: one(users, { fields: [collections.userId], references: [users.id] }),
   profile: one(profiles, { fields: [collections.profileId], references: [profiles.id] }),
+  profileLinks: many(collectionProfiles),
   items: many(collectionItems),
+}));
+
+export const collectionProfilesRelations = relations(collectionProfiles, ({ one }) => ({
+  collection: one(collections, {
+    fields: [collectionProfiles.collectionId],
+    references: [collections.id],
+  }),
+  profile: one(profiles, {
+    fields: [collectionProfiles.profileId],
+    references: [profiles.id],
+  }),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -541,7 +619,19 @@ export const collectionItemsRelations = relations(collectionItems, ({ one }) => 
 export const askThreadsRelations = relations(askThreads, ({ one, many }) => ({
   user: one(users, { fields: [askThreads.userId], references: [users.id] }),
   profile: one(profiles, { fields: [askThreads.profileId], references: [profiles.id] }),
+  profileLinks: many(askThreadProfiles),
   messages: many(askMessages),
+}));
+
+export const askThreadProfilesRelations = relations(askThreadProfiles, ({ one }) => ({
+  askThread: one(askThreads, {
+    fields: [askThreadProfiles.askThreadId],
+    references: [askThreads.id],
+  }),
+  profile: one(profiles, {
+    fields: [askThreadProfiles.profileId],
+    references: [profiles.id],
+  }),
 }));
 
 export const askMessagesRelations = relations(askMessages, ({ one, many }) => ({

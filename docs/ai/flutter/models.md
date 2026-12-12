@@ -22,6 +22,7 @@
 | `fetchError` | `String?` | `fetchStatus == "error"` のとき理由 |
 | `createdAt` / `updatedAt` | `DateTime` | ISO 文字列 |
 | `readLaterStatus` | `String?` | `inbox` \| `snoozed` \| `read` \| `archived` \| `null` |
+| `profileIds` | `List<String>` | 登録されているプロファイル UUID 一覧（1 件以上） |
 
 ```dart
 class SavedUrl {
@@ -35,6 +36,7 @@ class SavedUrl {
   final String? fetchError;
   final DateTime createdAt, updatedAt;
   final String? readLaterStatus;
+  final List<String> profileIds;
 
   SavedUrl.fromJson(Map<String, dynamic> j)
       : id = j['id'],
@@ -52,7 +54,8 @@ class SavedUrl {
         fetchError = j['fetchError'],
         createdAt = DateTime.parse(j['createdAt']),
         updatedAt = DateTime.parse(j['updatedAt']),
-        readLaterStatus = j['readLaterStatus'];
+        readLaterStatus = j['readLaterStatus'],
+        profileIds = (j['profileIds'] as List?)?.cast<String>() ?? const [];
 }
 ```
 
@@ -76,13 +79,14 @@ class SavedUrl {
 | `itemCount` | `int` | メンバー数 |
 | `previewImages` | `List<String>` | 直近の og:image を最大 4 件 |
 | `createdAt` | `DateTime` | |
+| `profileIds` | `List<String>` | 登録されているプロファイル UUID 一覧（1 件以上） |
 
 `CollectionDetailDTO` = 上記 + `items: List<SavedUrlDTO>`（`GET /v1/collections/:id`）。
 
 ## Ask 系
 
 ### AskThreadDTO
-`id`, `title`, `createdAt`, `updatedAt`。
+`id`, `title`, `createdAt`, `updatedAt`, `profileIds: List<String>`。
 
 ### AskMessageDTO
 `id`, `role`（`user` \| `assistant`）, `content`, `modelId: String?`,
@@ -174,3 +178,4 @@ class SavedUrl {
 | `DELETE /v1/items/:id` ほか削除系 | `{ "id": "..." }` |
 | `POST /v1/collections/:id/items` | `{ "collectionId": "...", "savedUrlId": "..." }` |
 | `POST /v1/collections/:id/summarize` | `{ "summary": "...", "summaryUpdatedAt": "ISO" }` |
+| `PATCH /v1/items/:id/profiles`, `/v1/collections/:id/profiles`, `/v1/ask/threads/:id/profiles` | `{ "id": "...", "profileIds": ["..."] }` |

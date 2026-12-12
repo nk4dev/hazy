@@ -3,6 +3,7 @@
 // added ~1 MiB to the bundle. We only ever call `load()` on an already-fetched
 // HTML string, so the slim build is a drop-in.
 import * as cheerio from "cheerio/slim";
+import { fetchSafeExternal } from "@/lib/metadata/url-safety";
 
 export type FetchedMetadata = {
   title: string | null;
@@ -56,8 +57,7 @@ function detectLanguage(html: cheerio.CheerioAPI, text: string): string | null {
 
 export async function fetchUrlMetadata(url: string): Promise<FetchMetadataResult> {
   try {
-    const response = await fetch(url, {
-      redirect: "follow",
+    const { response, finalUrl } = await fetchSafeExternal(url, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
         "User-Agent": "HazyBot/1.0 (+https://hazy.app; link preview fetcher)",
@@ -76,7 +76,6 @@ export async function fetchUrlMetadata(url: string): Promise<FetchMetadataResult
 
     const html = await response.text();
     const $ = cheerio.load(html);
-    const finalUrl = response.url || url;
 
     const ogTitle = $('meta[property="og:title"]').attr("content");
     const titleTag = $("title").first().text();

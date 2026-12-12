@@ -1,6 +1,7 @@
 import { and, arrayContains, desc, eq, gte, ilike, lte, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { savedUrls } from "@/db/schema";
+import { savedUrlInProfile } from "@/lib/auth/profile";
 
 export type SearchHit = typeof savedUrls.$inferSelect & { rank: number };
 
@@ -80,7 +81,7 @@ export async function searchUserItems(
 
   const scopeConditions: SQL[] = [
     eq(savedUrls.userId, userId),
-    ...(profileId ? [eq(savedUrls.profileId, profileId)] : []),
+    ...(profileId ? [savedUrlInProfile(profileId)] : []),
     ...dateRangeConditions(dateRange),
   ];
   if (domain) scopeConditions.push(ilike(savedUrls.domain, `%${domain}%`));
@@ -158,7 +159,7 @@ export async function getRecentUserItems(
     .where(
       and(
         eq(savedUrls.userId, userId),
-        ...(profileId ? [eq(savedUrls.profileId, profileId)] : []),
+        ...(profileId ? [savedUrlInProfile(profileId)] : []),
         ...dateRangeConditions(dateRange)
       )
     )

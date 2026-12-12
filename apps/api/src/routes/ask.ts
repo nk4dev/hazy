@@ -1,11 +1,16 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, notInArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { askMessages, askThreads } from "@/db/schema";
+import { askMessages, askThreadProfiles, askThreads } from "@/db/schema";
 import { runAskPipeline } from "@/lib/ai/ask-pipeline";
 import { NotFoundError, ValidationError } from "@/lib/api/errors";
 import { ok } from "@/lib/api/response";
+import {
+  askThreadInProfile,
+  getAskThreadProfileIds,
+  validateOwnedProfileIds,
+} from "@/lib/auth/profile";
 import { serializeSavedUrl } from "@/lib/serializers";
 import type { AppEnv } from "@/types/hono";
 
@@ -20,11 +25,7 @@ const askSchema = z.object({
 async function loadOwnedThread(userId: string, profileId: string, id: string) {
   const db = getDb();
   const thread = await db.query.askThreads.findFirst({
-    where: and(
-      eq(askThreads.id, id),
-      eq(askThreads.userId, userId),
-      eq(askThreads.profileId, profileId)
-    ),
+    where: and(eq(askThreads.id, id), eq(askThreads.userId, userId), askThreadInProfile(profileId)),
   });
   if (!thread) throw new NotFoundError("Thread");
   return thread;
@@ -49,18 +50,25 @@ ask.get("/threads", async (c) => {
   const profile = c.get("profile");
   const db = getDb();
   const rows = await db.query.askThreads.findMany({
-    where: and(eq(askThreads.userId, user.id), eq(askThreads.profileId, profile.id)),
+    where: and(eq(askThreads.userId, user.id), askThreadInProfile(profile.id)),
     orderBy: (t, { desc }) => [desc(t.updatedAt)],
     limit: 50,
+    with: { profileLinks: true },
   });
 
   return ok({
-    items: rows.map((t) => ({
-      id: t.id,
-      title: t.title,
-      createdAt: t.createdAt.toISOString(),
-      updatedAt: t.updatedAt.toISOString(),
-    })),
+    items: rows.map((t) => {
+      const profileIds = [
+        ...new Set([t.profileId, ...t.profileLinks.map((l) => l.profileId)]),
+      ];
+      return {
+        id: t.id,
+        title: t.title,
+        createdAt: t.createdAt.toISOString(),
+        updatedAt: t.updatedAt.toISOString(),
+        profileIds,
+      };
+    }),
   });
 });
 
@@ -71,11 +79,14 @@ ask.get("/threads/:id", async (c) => {
   const thread = await loadOwnedThread(user.id, profile.id, id);
   const db = getDb();
 
-  const messages = await db.query.askMessages.findMany({
-    where: eq(askMessages.threadId, id),
-    orderBy: [asc(askMessages.createdAt)],
-    with: { citations: { with: { savedUrl: true } } },
-  });
+  const [messages, profileIds] = await Promise.all([
+    db.query.askMessages.findMany({
+      where: eq(askMessages.threadId, id),
+      orderBy: [asc(askMessages.createdAt)],
+      with: { citations: { with: { savedUrl: true } } },
+    }),
+    getAskThreadProfileIds(thread.id, thread.profileId),
+  ]);
 
   return ok({
     thread: {
@@ -83,6 +94,7 @@ ask.get("/threads/:id", async (c) => {
       title: thread.title,
       createdAt: thread.createdAt.toISOString(),
       updatedAt: thread.updatedAt.toISOString(),
+      profileIds,
     },
     messages: messages.map((m) => ({
       id: m.id,
@@ -111,17 +123,48 @@ ask.get("/threads/:id", async (c) => {
   });
 });
 
+const profilesPatchSchema = z.object({
+  profileIds: z.array(z.string().uuid()).min(1),
+});
+
+ask.patch("/threads/:id/profiles", async (c) => {
+  const user = c.get("user");
+  const profile = c.get("profile");
+  const id = c.req.param("id");
+  const thread = await loadOwnedThread(user.id, profile.id, id);
+  const body = profilesPatchSchema.parse(await c.req.json());
+  const validIds = await validateOwnedProfileIds(user.id, body.profileIds);
+  const db = getDb();
+
+  if (!validIds.includes(thread.profileId)) {
+    await db
+      .update(askThreads)
+      .set({ profileId: validIds[0], updatedAt: new Date() })
+      .where(and(eq(askThreads.id, id), eq(askThreads.userId, user.id)));
+  }
+
+  await db
+    .delete(askThreadProfiles)
+    .where(
+      and(eq(askThreadProfiles.askThreadId, id), notInArray(askThreadProfiles.profileId, validIds))
+    );
+  await db
+    .insert(askThreadProfiles)
+    .values(validIds.map((profileId) => ({ askThreadId: id, profileId })))
+    .onConflictDoNothing({
+      target: [askThreadProfiles.askThreadId, askThreadProfiles.profileId],
+    });
+
+  return ok({ id, profileIds: validIds });
+});
+
 ask.delete("/threads/:id", async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
   const id = c.req.param("id");
   await loadOwnedThread(user.id, profile.id, id);
   const db = getDb();
-  await db
-    .delete(askThreads)
-    .where(
-      and(eq(askThreads.id, id), eq(askThreads.userId, user.id), eq(askThreads.profileId, profile.id))
-    );
+  await db.delete(askThreads).where(and(eq(askThreads.id, id), eq(askThreads.userId, user.id)));
   return ok({ id });
 });
 

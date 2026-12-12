@@ -4,6 +4,7 @@ import { savedUrls, userPreferences } from "@/db/schema";
 import { askOpenRouter } from "@/lib/ai/openrouter";
 import { buildSummarizePrompt } from "@/lib/ai/prompt-templates";
 import { NotFoundError, ServiceNotConfiguredError } from "@/lib/api/errors";
+import { savedUrlInProfile } from "@/lib/auth/profile";
 import { isOpenRouterConfigured } from "@/env";
 import { serializeSavedUrl } from "@/lib/serializers";
 import type { SavedUrlDTO } from "@/types/api";
@@ -22,7 +23,7 @@ export async function summarizeItem(
     where: and(
       eq(savedUrls.id, itemId),
       eq(savedUrls.userId, userId),
-      ...(profileId ? [eq(savedUrls.profileId, profileId)] : [])
+      ...(profileId ? [savedUrlInProfile(profileId)] : [])
     ),
     with: { readLaterState: true },
   });

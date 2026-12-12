@@ -6,21 +6,29 @@ import { toast } from "sonner";
 import { CollectionPreview } from "@/components/collections/collection-preview";
 import { ItemCard } from "@/components/library/item-card";
 import { ItemRow } from "@/components/library/item-row";
+import { useProfile } from "@/components/profile/profile-provider";
+import { ProfileSelectorButton } from "@/components/profile/profile-selector-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle";
 import {
   useCollectionQuery,
   useRemoveFromCollectionMutation,
+  useSetCollectionProfilesMutation,
   useSummarizeCollectionMutation,
 } from "@/hooks/use-collections";
 import { useViewMode } from "@/hooks/use-view-mode";
+import { useRouter } from "@/i18n/navigation";
 
 export function CollectionDetailView({ id }: { id: string }) {
   const t = useTranslations("collections");
+  const tProfiles = useTranslations("profiles");
+  const router = useRouter();
+  const { activeProfile } = useProfile();
   const { data, isLoading } = useCollectionQuery(id);
   const removeFromCollection = useRemoveFromCollectionMutation();
   const summarize = useSummarizeCollectionMutation(id);
+  const setProfiles = useSetCollectionProfilesMutation(id);
   const [view, setView] = useViewMode("hazy:collection-detail-view-mode");
 
   if (isLoading) {
@@ -55,26 +63,44 @@ export function CollectionDetailView({ id }: { id: string }) {
       )}
       <div className="mb-1 flex items-start gap-3">
         <h1 className="text-2xl font-medium">{data.name}</h1>
-        {data.items.length > 0 && (
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={summarize.isPending}
-              onClick={runSummarize}
-            >
-              {summarize.isPending ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="size-3.5" />
-              )}
-              {summarize.isPending ? t("aiSummaryPending") : t("aiSummarize")}
-            </Button>
-            <ViewModeToggle view={view} onChange={setView} />
-          </div>
-        )}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <ProfileSelectorButton
+            selectedProfileIds={data.profileIds}
+            isPending={setProfiles.isPending}
+            onSave={(nextProfileIds) => {
+              setProfiles.mutate(nextProfileIds, {
+                onSuccess: () => {
+                  toast.success(tProfiles("assignUpdated"));
+                  if (activeProfile && !nextProfileIds.includes(activeProfile.id)) {
+                    router.push("/collections");
+                  }
+                },
+                onError: (error) =>
+                  toast.error(error instanceof Error ? error.message : tProfiles("assignFailed")),
+              });
+            }}
+          />
+          {data.items.length > 0 && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={summarize.isPending}
+                onClick={runSummarize}
+              >
+                {summarize.isPending ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+                {summarize.isPending ? t("aiSummaryPending") : t("aiSummarize")}
+              </Button>
+              <ViewModeToggle view={view} onChange={setView} />
+            </>
+          )}
+        </div>
       </div>
       {data.description && <p className="mb-4 text-sm text-muted-foreground">{data.description}</p>}
 

@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { collectionItems, collections } from "@/db/schema";
+import { collectionInProfile } from "@/lib/auth/profile";
 import type { SearchHit } from "@/lib/search/keyword-search";
 
 export type CollectionSource = SearchHit & { collectionName: string };
@@ -28,7 +29,7 @@ export async function loadCollectionSources(
     where: and(
       inArray(collections.id, collectionIds),
       eq(collections.userId, userId),
-      ...(profileId ? [eq(collections.profileId, profileId)] : [])
+      ...(profileId ? [collectionInProfile(profileId)] : [])
     ),
   });
   if (owned.length === 0) return { names: [], hits: [] };

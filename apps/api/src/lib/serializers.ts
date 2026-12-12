@@ -5,7 +5,11 @@ type SavedUrlRow = typeof savedUrls.$inferSelect;
 type ReadLaterRow = typeof readLaterState.$inferSelect;
 type CollectionRow = typeof collections.$inferSelect;
 
-export function serializeSavedUrl(row: SavedUrlRow, readLater?: ReadLaterRow | null): SavedUrlDTO {
+export function serializeSavedUrl(
+  row: SavedUrlRow,
+  readLater?: ReadLaterRow | null,
+  profileIds?: string[]
+): SavedUrlDTO {
   return {
     id: row.id,
     url: row.url,
@@ -23,13 +27,15 @@ export function serializeSavedUrl(row: SavedUrlRow, readLater?: ReadLaterRow | n
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     readLaterStatus: readLater?.status ?? null,
+    profileIds: profileIds?.length ? profileIds : [row.profileId],
   };
 }
 
 export function serializeCollection(
   row: CollectionRow,
   itemCount: number,
-  previewImages: string[] = []
+  previewImages: string[] = [],
+  profileIds?: string[]
 ): CollectionDTO {
   return {
     id: row.id,
@@ -41,5 +47,6 @@ export function serializeCollection(
     itemCount,
     previewImages,
     createdAt: row.createdAt.toISOString(),
+    profileIds: profileIds?.length ? profileIds : [row.profileId],
   };
 }

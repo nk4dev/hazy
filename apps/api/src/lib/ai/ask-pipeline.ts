@@ -1,7 +1,14 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type OpenAI from "openai";
 import { getDb } from "@/db";
-import { askMessageCitations, askMessages, askThreads, userPreferences } from "@/db/schema";
+import {
+  askMessageCitations,
+  askMessages,
+  askThreadProfiles,
+  askThreads,
+  userPreferences,
+} from "@/db/schema";
+import { askThreadInProfile, getAskThreadProfileIds } from "@/lib/auth/profile";
 import {
   runSearchSavedLinksTool,
   SEARCH_SAVED_LINKS_TOOL,
@@ -173,9 +180,13 @@ export async function runAskPipeline(params: {
 
   if (threadId) {
     thread = await db.query.askThreads.findFirst({
-      where: eq(askThreads.id, threadId),
+      where: and(
+        eq(askThreads.id, threadId),
+        eq(askThreads.userId, user.id),
+        askThreadInProfile(profileId)
+      ),
     });
-    if (!thread || thread.userId !== user.id || thread.profileId !== profileId) {
+    if (!thread) {
       throw new Error("Thread not found");
     }
     const existing = await db.query.askMessages.findMany({
@@ -193,6 +204,12 @@ export async function runAskPipeline(params: {
       .insert(askThreads)
       .values({ userId: user.id, profileId, title: question.slice(0, 120) })
       .returning();
+    await db
+      .insert(askThreadProfiles)
+      .values({ askThreadId: created.id, profileId })
+      .onConflictDoNothing({
+        target: [askThreadProfiles.askThreadId, askThreadProfiles.profileId],
+      });
     thread = created;
   }
 
@@ -279,12 +296,15 @@ export async function runAskPipeline(params: {
     };
   });
 
+  const profileIds = await getAskThreadProfileIds(thread.id, thread.profileId);
+
   return {
     thread: {
       id: thread.id,
       title: thread.title,
       createdAt: thread.createdAt.toISOString(),
       updatedAt: thread.updatedAt.toISOString(),
+      profileIds,
     },
     message: {
       id: assistantMessage.id,

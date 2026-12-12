@@ -6,12 +6,15 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AttachedCollections, CollectionMentionField } from "@/components/ask/collection-mention";
+import { useProfile } from "@/components/profile/profile-provider";
+import { ProfileSelectorButton } from "@/components/profile/profile-selector-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useAskFollowUpMutation,
   useAskThreadQuery,
   useDeleteAskThreadMutation,
+  useSetAskThreadProfilesMutation,
 } from "@/hooks/use-ask";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -70,9 +73,12 @@ export function AskThreadView({ threadId }: { threadId: string }) {
   const t = useTranslations("ask");
   const tCommon = useTranslations("common");
   const tNav = useTranslations("nav");
+  const tProfiles = useTranslations("profiles");
+  const { activeProfile } = useProfile();
   const { data, isLoading } = useAskThreadQuery(threadId);
   const followUp = useAskFollowUpMutation(threadId);
   const deleteThread = useDeleteAskThreadMutation();
+  const setProfiles = useSetAskThreadProfilesMutation(threadId);
   const router = useRouter();
   const [question, setQuestion] = useState("");
   const [collectionIds, setCollectionIds] = useState<string[]>([]);
@@ -128,6 +134,22 @@ export function AskThreadView({ threadId }: { threadId: string }) {
           </Link>
         </Button>
         <h1 className="min-w-0 flex-1 truncate text-lg font-medium">{data.thread.title}</h1>
+        <ProfileSelectorButton
+          selectedProfileIds={data.thread.profileIds}
+          isPending={setProfiles.isPending}
+          onSave={(nextProfileIds) => {
+            setProfiles.mutate(nextProfileIds, {
+              onSuccess: () => {
+                toast.success(tProfiles("assignUpdated"));
+                if (activeProfile && !nextProfileIds.includes(activeProfile.id)) {
+                  router.push("/ask");
+                }
+              },
+              onError: (error) =>
+                toast.error(error instanceof Error ? error.message : tProfiles("assignFailed")),
+            });
+          }}
+        />
         <Button
           type="button"
           variant="ghost"

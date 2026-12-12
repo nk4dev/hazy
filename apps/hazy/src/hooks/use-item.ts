@@ -20,6 +20,7 @@ export function useUpdateItemMutation(id: string) {
     onSuccess: (data: SavedUrlDTO) => {
       queryClient.setQueryData(["item", id], data);
       queryClient.invalidateQueries({ queryKey: ["items"] });
+      queryClient.invalidateQueries({ queryKey: ["collections"] });
       queryClient.invalidateQueries({ queryKey: ["search"] });
     },
   });
@@ -53,6 +54,24 @@ export function useSummarizeItemMutation(id: string) {
       queryClient.setQueryData(["item", id], data);
       queryClient.invalidateQueries({ queryKey: ["items"] });
       queryClient.invalidateQueries({ queryKey: ["collections"] });
+    },
+  });
+}
+
+export function useSetItemProfilesMutation(id: string) {
+  const client = useHazyClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (profileIds: string[]) => client.items.setProfiles(id, profileIds),
+    onSuccess: (result) => {
+      queryClient.setQueryData(
+        ["item", id],
+        (prev: SavedUrlDTO | undefined) => (prev ? { ...prev, profileIds: result.profileIds } : prev)
+      );
+      queryClient.invalidateQueries({ queryKey: ["item", id] });
+      queryClient.invalidateQueries({ queryKey: ["items"] });
+      queryClient.invalidateQueries({ queryKey: ["read-later"] });
+      queryClient.invalidateQueries({ queryKey: ["search"] });
     },
   });
 }

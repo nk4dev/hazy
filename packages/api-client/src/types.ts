@@ -25,6 +25,7 @@ export type SavedUrlDTO = {
   createdAt: string;
   updatedAt: string;
   readLaterStatus: "inbox" | "snoozed" | "read" | "archived" | null;
+  profileIds: string[];
 };
 
 export type PaginatedResponse<T> = {
@@ -44,6 +45,7 @@ export type CollectionDTO = {
   /** Up to 4 recent og:image URLs from the collection's items, for a preview thumbnail. */
   previewImages: string[];
   createdAt: string;
+  profileIds: string[];
 };
 
 /** GET /v1/collections/:id — a collection plus its saved URLs. */
@@ -80,6 +82,7 @@ export type AskThreadDTO = {
   title: string;
   createdAt: string;
   updatedAt: string;
+  profileIds: string[];
 };
 
 export type AskThreadListDTO = { items: AskThreadDTO[] };
@@ -160,4 +163,10 @@ export type ProfileDTO = {
   name: string;
   createdAt: string;
   updatedAt: string;
+};
+
+/** PATCH /v1/items/:id/profiles, /v1/collections/:id/profiles, /v1/ask/threads/:id/profiles */
+export type EntityProfilesDTO = {
+  id: string;
+  profileIds: string[];
 };

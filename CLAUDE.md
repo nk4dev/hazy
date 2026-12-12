@@ -40,6 +40,10 @@ Turborepo, pnpm workspaces. One product, one Clerk tenant, one database, one API
 Local dev DB: `apps/hazy-note/scripts/localdb.sh` (user-owned PG 18 on
 `127.0.0.1:5433`). The Neon database is the production one — all three apps share it.
 
+## Multi-profile assignment
+
+Items (`saved_urls`), collections (`collections`), and Ask threads (`ask_threads`) can belong to one or more user profiles via `saved_url_profiles`, `collection_profiles`, and `ask_thread_profiles` (migration `0010_multi_profile_links.sql`), while each table's `profile_id` column stays populated with one of its assigned profiles for backward compatibility. Update assignments via `PATCH /v1/items/:id/profiles`, `PATCH /v1/collections/:id/profiles`, and `PATCH /v1/ask/threads/:id/profiles` (`{ profileIds: string[] }`, at least 1).
+
 ## Connect with Hazy (branch `feat/connect`)
 
 OAuth-style authorization-code + PKCE (S256) flow that lets third-party clients get a long-lived `hz_…` bearer token for the API. No client registration; the `redirect_uri` origin is the client's identity.
