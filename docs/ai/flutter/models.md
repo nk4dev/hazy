@@ -157,6 +157,29 @@ class SavedUrl {
 ```
 `PATCH /v1/me` は `preferences` の中身だけを返す（`UserPreferencesDTO`）。
 
+## ProfileDTO — プロファイル
+
+| フィールド | 型 | Dart | 備考 |
+|---|---|---|---|
+| `id` | string (uuid) | `String` | |
+| `name` | string | `String` | 1–100 文字 |
+| `createdAt` | ISO 8601 | `DateTime` | |
+| `updatedAt` | ISO 8601 | `DateTime` | |
+
+```dart
+class Profile {
+  final String id;
+  final String name;
+  final DateTime createdAt, updatedAt;
+
+  Profile.fromJson(Map<String, dynamic> j)
+      : id = j['id'],
+        name = j['name'],
+        createdAt = DateTime.parse(j['createdAt']),
+        updatedAt = DateTime.parse(j['updatedAt']);
+}
+```
+
 ## Connect 系
 
 ### ConnectedAppDTO — `GET /v1/connect/apps` の `items[]`

@@ -14,7 +14,8 @@ for the route surface.
   for the auth'd user, `c.req.param()/.query()/.json()`, `zod .parse()` (caught by
   `onError`), `return ok(data, { status })`.
 - `src/middleware/auth.ts` — `@clerk/backend` verifies the `Authorization: Bearer`
-  token, resolves/creates the internal `users` row.
+  token (or `hz_…` connected-app token), resolves/creates the internal `users` row (`c.get("user")`),
+  and resolves the active `profiles` row from `X-Hazy-Profile-Id` (`c.get("profile")`, defaulting to `"private"`).
 - `src/lib/api/response.ts` — `ok()` / `fail()`, plain `Response.json` (not
   `NextResponse`). Envelope: `{ data }` / `{ error: { code, message, details? } }`.
 

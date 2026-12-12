@@ -39,6 +39,10 @@ Authorization: Bearer <clerk-session-token>
 ```
 取得方法・401 の扱いは [`auth.md`](./auth.md)。
 
+### プロファイル切り替え（`X-Hazy-Profile-Id`）
+
+任意ヘッダー `X-Hazy-Profile-Id: <profile-uuid>` を送ると、そのプロファイルでアイテム・コレクション・Ask・あとで読む・検索をスコープできます。未指定または無効な ID の場合は `"private"` プロファイル（なければ先頭）にフォールバックします。詳細は [`profiles.md`](./profiles.md)。
+
 ### エラーコード / HTTP ステータス
 
 一覧は [`errors.md`](./errors.md)。要点だけ:
@@ -76,6 +80,7 @@ CORS はブラウザだけの制約。Flutter（モバイル / デスクトッ�
 | [`read-later.md`](./read-later.md) | あとで読む | 今日の3本 / 5分 / じっくり、既読化、週次統計 |
 | [`search.md`](./search.md) | 検索 | キーワード + `domain:` / `tag:` フィルタ |
 | [`me.md`](./me.md) | プロフィール | 自分の情報、UI 言語・通知設定 |
+| [`profiles.md`](./profiles.md) | プロファイル | プロファイルの一覧・作成・リネーム・削除、複数プロファイル割り当て |
 | [`connect.md`](./connect.md) | 連携アプリ | 連携中アプリの一覧・解除（Connect with Hazy） |
 
 ## 最小の疎通確認（Dart）

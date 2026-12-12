@@ -40,9 +40,12 @@ Turborepo, pnpm workspaces. One product, one Clerk tenant, one database, one API
 Local dev DB: `apps/hazy-note/scripts/localdb.sh` (user-owned PG 18 on
 `127.0.0.1:5433`). The Neon database is the production one — all three apps share it.
 
-## Multi-profile assignment
+## Profiles & Multi-profile assignment
 
-Items (`saved_urls`), collections (`collections`), and Ask threads (`ask_threads`) can belong to one or more user profiles via `saved_url_profiles`, `collection_profiles`, and `ask_thread_profiles` (migration `0010_multi_profile_links.sql`), while each table's `profile_id` column stays populated with one of its assigned profiles for backward compatibility. Update assignments via `PATCH /v1/items/:id/profiles`, `PATCH /v1/collections/:id/profiles`, and `PATCH /v1/ask/threads/:id/profiles` (`{ profileIds: string[] }`, at least 1).
+- **Tables**: `profiles` (`packages/db/migrations/0009_profiles.sql`) plus junction tables `saved_url_profiles`, `collection_profiles`, and `ask_thread_profiles` (`0010_multi_profile_links.sql`). `saved_urls.profile_id`, `collections.profile_id`, and `ask_threads.profile_id` remain populated with one primary profile ID for backward compatibility.
+- **Request scoping**: Clients send the optional `X-Hazy-Profile-Id: <uuid>` header; `authMiddleware` calls `resolveActiveProfile` (`apps/api/src/lib/auth/profile.ts`), falling back to the user's `"private"` profile (auto-created if absent) or first profile when missing/unowned.
+- **Routes**: `GET/POST/PATCH/DELETE /v1/profiles` (`apps/api/src/routes/profiles.ts`, cannot delete the last remaining profile), plus `PATCH /v1/items/:id/profiles`, `PATCH /v1/collections/:id/profiles`, and `PATCH /v1/ask/threads/:id/profiles` (`{ profileIds: string[] }`, at least 1).
+- **Web UI & storage**: `HAZY_PROFILE_STORAGE_KEY` (`"hazy:profile-id"`) in `packages/api-client/src/react.ts`, managed by `ProfileProvider`, `AccountProfileMenu`, `CustomAccountDialog`, and `ProfileSelectorButton` in `apps/hazy/src/components/profile/`.
 
 ## Connect with Hazy (branch `feat/connect`)
 
