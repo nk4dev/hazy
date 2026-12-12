@@ -161,5 +161,31 @@
     "deny": "Cancel",
     "failed": "Couldn't authorize this app. Try again.",
     "invalid": "This connection request is invalid or incomplete."
+  },
+  "profiles": {
+    "label": "Profiles",
+    "newPlaceholder": "New profile name",
+    "create": "Create profile",
+    "created": "Created profile \"{name}\".",
+    "createFailed": "Couldn't create profile.",
+    "renamed": "Renamed profile to \"{name}\".",
+    "renameFailed": "Couldn't rename profile.",
+    "deleted": "Deleted profile \"{name}\".",
+    "deleteFailed": "Couldn't delete profile.",
+    "switched": "Switched to \"{name}\".",
+    "manageAccount": "Manage account",
+    "accountTitle": "Account & Profiles",
+    "accountDescription": "Manage your Hazy account details and switch or organize profiles.",
+    "displayName": "Display name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "saveName": "Save",
+    "nameSaved": "Account name updated.",
+    "nameSaveFailed": "Couldn't update account name.",
+    "email": "Email",
+    "active": "Active",
+    "rename": "Rename",
+    "delete": "Delete",
+    "lastProfileHint": "At least one profile is required."
   }
 }

@@ -10,6 +10,7 @@ import type {
   ConnectedAppDTO,
   MeDTO,
   PaginatedResponse,
+  ProfileDTO,
   ReadLaterQueueDTO,
   ReadLaterStateDTO,
   ReadLaterStatsDTO,
@@ -36,6 +37,8 @@ export interface HazyClientConfig {
   baseUrl: string;
   /** Resolves the current Clerk session token, or null when signed out. */
   getToken: () => Promise<string | null>;
+  /** Resolves the active profile id for `X-Hazy-Profile-Id`, if any. */
+  getProfileId?: () => string | null;
 }
 
 type RequestInitLite = {
@@ -56,8 +59,12 @@ function createBinaryRequest(config: HazyClientConfig) {
   ): Promise<{ blob: Blob; contentType: string }> {
     const url = new URL(`/v1${path}`, config.baseUrl);
     const token = await config.getToken();
+    const profileId = config.getProfileId?.() ?? null;
     const res = await fetch(url, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(profileId ? { "X-Hazy-Profile-Id": profileId } : {}),
+      },
     });
     if (!res.ok) {
       const json = (await res.json().catch(() => null)) as Envelope<never> | null;
@@ -84,11 +91,13 @@ function createRequest(config: HazyClientConfig) {
     }
 
     const token = await config.getToken();
+    const profileId = config.getProfileId?.() ?? null;
     const res = await fetch(url, {
       method: init.method ?? "GET",
       headers: {
         ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(profileId ? { "X-Hazy-Profile-Id": profileId } : {}),
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       signal: init.signal,
@@ -215,6 +224,16 @@ export function createHazyClient(config: HazyClientConfig) {
       get: () => request<MeDTO>("/me"),
       updatePreferences: (patch: Partial<MeDTO["preferences"]>) =>
         request<MeDTO["preferences"]>("/me", { method: "PATCH", body: patch }),
+    },
+
+    profiles: {
+      list: () => request<{ profiles: ProfileDTO[] }>("/profiles"),
+      create: (input: { name: string }) =>
+        request<{ profile: ProfileDTO }>("/profiles", { method: "POST", body: input }),
+      update: (id: string, input: { name: string }) =>
+        request<{ profile: ProfileDTO }>(`/profiles/${id}`, { method: "PATCH", body: input }),
+      remove: (id: string) =>
+        request<{ ok: boolean }>(`/profiles/${id}`, { method: "DELETE" }),
     },
 
     // "Connect with Hazy" — needs a Clerk session (a connected app's own

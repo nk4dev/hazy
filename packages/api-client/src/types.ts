@@ -153,3 +153,11 @@ export type ReadLaterStateDTO = {
 export type SearchResponseDTO = { query: string; items: SavedUrlDTO[] };
 
 export type ReadLaterStatus = "inbox" | "snoozed" | "read" | "archived";
+
+/** GET /v1/profiles */
+export type ProfileDTO = {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+};

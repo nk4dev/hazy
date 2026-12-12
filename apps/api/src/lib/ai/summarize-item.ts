@@ -8,14 +8,22 @@ import { isOpenRouterConfigured } from "@/env";
 import { serializeSavedUrl } from "@/lib/serializers";
 import type { SavedUrlDTO } from "@/types/api";
 
-export async function summarizeItem(userId: string, itemId: string): Promise<SavedUrlDTO> {
+export async function summarizeItem(
+  userId: string,
+  itemId: string,
+  profileId?: string
+): Promise<SavedUrlDTO> {
   if (!isOpenRouterConfigured()) {
     throw new ServiceNotConfiguredError("openrouter");
   }
 
   const db = getDb();
   const item = await db.query.savedUrls.findFirst({
-    where: and(eq(savedUrls.id, itemId), eq(savedUrls.userId, userId)),
+    where: and(
+      eq(savedUrls.id, itemId),
+      eq(savedUrls.userId, userId),
+      ...(profileId ? [eq(savedUrls.profileId, profileId)] : [])
+    ),
     with: { readLaterState: true },
   });
   if (!item) throw new NotFoundError("Saved URL");

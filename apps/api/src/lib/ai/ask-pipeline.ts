@@ -81,6 +81,7 @@ async function resolveTargetLanguage(
  */
 async function runToolCallingAsk(
   userId: string,
+  profileId: string,
   systemPrompt: string,
   priorMessages: { role: "user" | "assistant"; content: string }[],
   question: string,
@@ -115,7 +116,7 @@ async function runToolCallingAsk(
         messages.push({ role: "tool", tool_call_id: toolCall.id, content: "Unknown tool." });
         continue;
       }
-      const results = await runSearchSavedLinksTool(userId, toolCall.function.arguments);
+      const results = await runSearchSavedLinksTool(userId, toolCall.function.arguments, profileId);
       for (const hit of results) {
         if (!seenIds.has(hit.id)) {
           seenIds.add(hit.id);
@@ -134,32 +135,33 @@ async function runToolCallingAsk(
 
 export async function runAskPipeline(params: {
   user: AppUser;
+  profileId: string;
   question: string;
   threadId?: string;
   answerLanguageOverride?: string;
   /** Collections the user @-mentioned; their links are pinned into the prompt. */
   collectionIds?: string[];
 }): Promise<AskResponseDTO> {
-  const { user, question, threadId, answerLanguageOverride, collectionIds } = params;
+  const { user, profileId, question, threadId, answerLanguageOverride, collectionIds } = params;
   const db = getDb();
 
-  const attached = await loadCollectionSources(user.id, collectionIds ?? []);
+  const attached = await loadCollectionSources(user.id, collectionIds ?? [], profileId);
   const attachedIds = new Set(attached.hits.map((hit) => hit.id));
 
   // A cheap upfront search — used only for target-language detection and as
   // the deterministic fallback (canned text + citations) when OpenRouter is
   // unconfigured or errors out. The AI path itself no longer gets these
   // handed to it directly; it searches live via the search_saved_links tool.
-  let fallbackHits = await searchUserItems(user.id, question, { limit: SOURCE_LIMIT });
+  let fallbackHits = await searchUserItems(user.id, question, { limit: SOURCE_LIMIT, profileId });
   if (fallbackHits.length === 0) {
     // No keyword overlap between the question and any saved item (common
     // for natural-language questions, or a library in a different
     // language than the question). Fall back to the user's whole library
     // instead of reporting no sources — let the model see what's saved
     // and decide whether it's relevant.
-    fallbackHits = await getRecentUserItems(user.id, SOURCE_LIMIT);
+    fallbackHits = await getRecentUserItems(user.id, SOURCE_LIMIT, {}, profileId);
   }
-  const readLaterQueue = await getReadLaterQueue(user.id);
+  const readLaterQueue = await getReadLaterQueue(user.id, profileId);
   const targetLanguage = await resolveTargetLanguage(
     user.id,
     fallbackHits[0]?.contentLanguage ?? attached.hits[0]?.contentLanguage ?? null,
@@ -173,7 +175,7 @@ export async function runAskPipeline(params: {
     thread = await db.query.askThreads.findFirst({
       where: eq(askThreads.id, threadId),
     });
-    if (!thread || thread.userId !== user.id) {
+    if (!thread || thread.userId !== user.id || thread.profileId !== profileId) {
       throw new Error("Thread not found");
     }
     const existing = await db.query.askMessages.findMany({
@@ -189,7 +191,7 @@ export async function runAskPipeline(params: {
   } else {
     const [created] = await db
       .insert(askThreads)
-      .values({ userId: user.id, title: question.slice(0, 120) })
+      .values({ userId: user.id, profileId, title: question.slice(0, 120) })
       .returning();
     thread = created;
   }
@@ -225,6 +227,7 @@ export async function runAskPipeline(params: {
     try {
       const result = await runToolCallingAsk(
         user.id,
+        profileId,
         systemPrompt,
         priorMessages,
         question,

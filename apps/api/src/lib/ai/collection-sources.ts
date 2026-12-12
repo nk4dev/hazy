@@ -18,13 +18,18 @@ const MAX_ATTACHED_SOURCES = 40;
  */
 export async function loadCollectionSources(
   userId: string,
-  collectionIds: string[]
+  collectionIds: string[],
+  profileId?: string
 ): Promise<{ names: string[]; hits: CollectionSource[] }> {
   if (collectionIds.length === 0) return { names: [], hits: [] };
 
   const db = getDb();
   const owned = await db.query.collections.findMany({
-    where: and(inArray(collections.id, collectionIds), eq(collections.userId, userId)),
+    where: and(
+      inArray(collections.id, collectionIds),
+      eq(collections.userId, userId),
+      ...(profileId ? [eq(collections.profileId, profileId)] : [])
+    ),
   });
   if (owned.length === 0) return { names: [], hits: [] };
 

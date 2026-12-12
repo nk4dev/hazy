@@ -9,6 +9,7 @@ import { collections_ } from "@/routes/collections";
 import { connect, connectToken } from "@/routes/connect";
 import { items } from "@/routes/items";
 import { me } from "@/routes/me";
+import { profilesRoute } from "@/routes/profiles";
 import { readLater } from "@/routes/read-later";
 import { search } from "@/routes/search";
 import { webhooks } from "@/routes/webhooks";
@@ -39,7 +40,7 @@ export function createApp() {
         return (await isConnectedOrigin(origin)) ? origin : null;
       },
       allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-      allowHeaders: ["Content-Type", "Authorization"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Hazy-Profile-Id"],
       credentials: false,
       maxAge: 86400,
     })
@@ -64,6 +65,7 @@ export function createApp() {
   v1.route("/read-later", readLater);
   v1.route("/search", search);
   v1.route("/me", me);
+  v1.route("/profiles", profilesRoute);
   v1.route("/connect", connect);
   app.route("/v1", v1);
 

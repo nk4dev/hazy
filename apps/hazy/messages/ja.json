@@ -161,5 +161,31 @@
     "deny": "キャンセル",
     "failed": "このアプリを認可できませんでした。もう一度お試しください。",
     "invalid": "この連携リクエストは無効、または情報が不足しています。"
+  },
+  "profiles": {
+    "label": "プロファイル",
+    "newPlaceholder": "新しいプロファイル名",
+    "create": "プロファイルを作成",
+    "created": "プロファイル「{name}」を作成しました。",
+    "createFailed": "プロファイルを作成できませんでした。",
+    "renamed": "プロファイル名を「{name}」に変更しました。",
+    "renameFailed": "プロファイル名を変更できませんでした。",
+    "deleted": "プロファイル「{name}」を削除しました。",
+    "deleteFailed": "プロファイルを削除できませんでした。",
+    "switched": "「{name}」に切り替えました。",
+    "manageAccount": "アカウント管理",
+    "accountTitle": "アカウントとプロファイル",
+    "accountDescription": "Hazy のアカウント情報とプロファイルを管理します。",
+    "displayName": "表示名",
+    "firstName": "名",
+    "lastName": "姓",
+    "saveName": "保存",
+    "nameSaved": "アカウント名を更新しました。",
+    "nameSaveFailed": "アカウント名を更新できませんでした。",
+    "email": "メールアドレス",
+    "active": "使用中",
+    "rename": "名前を変更",
+    "delete": "削除",
+    "lastProfileHint": "プロファイルは最低 1 つ必要です。"
   }
 }

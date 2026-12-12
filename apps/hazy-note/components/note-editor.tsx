@@ -9,7 +9,13 @@ import type { Item } from "@/lib/types";
 import { Icon } from "./icon";
 
 export type CiteTarget = { title: string; site: string; url: string };
-export type NoteEditorHandle = { insertTextAtCursor: (text: string) => void };
+export type NoteEditorHandle = {
+  insertTextAtCursor: (text: string) => void;
+  toggleFormat: (format: "bold" | "italic" | "blockquote") => void;
+  toggleHeader: (level: 2 | 3) => void;
+  toggleList: (list: "bullet" | "ordered") => void;
+  insertLink: () => void;
+};
 
 /** An `@token` at the caret — after a space or line start, so `foo@bar.com`
  *  and `@decorator` mid-word don't trigger it. */
@@ -212,6 +218,45 @@ export const NoteEditor = forwardRef<
       const idx = range ? range.index : q.getLength();
       q.insertText(idx, `${text}\n`, "user");
       q.setSelection(idx + text.length + 1, 0, "user");
+      onChangeRef.current(q.getContents().ops ?? []);
+    },
+    toggleFormat(format: "bold" | "italic" | "blockquote") {
+      const q = quillRef.current;
+      if (!q) return;
+      const range = q.getSelection(true);
+      const current = q.getFormat(range ?? undefined);
+      q.format(format, !current[format], "user");
+      onChangeRef.current(q.getContents().ops ?? []);
+    },
+    toggleHeader(level: 2 | 3) {
+      const q = quillRef.current;
+      if (!q) return;
+      const range = q.getSelection(true);
+      const current = q.getFormat(range ?? undefined);
+      q.format("header", current.header === level ? false : level, "user");
+      onChangeRef.current(q.getContents().ops ?? []);
+    },
+    toggleList(list: "bullet" | "ordered") {
+      const q = quillRef.current;
+      if (!q) return;
+      const range = q.getSelection(true);
+      const current = q.getFormat(range ?? undefined);
+      q.format("list", current.list === list ? false : list, "user");
+      onChangeRef.current(q.getContents().ops ?? []);
+    },
+    insertLink() {
+      const q = quillRef.current;
+      if (!q) return;
+      const range = q.getSelection(true);
+      const url = window.prompt("リンク URL")?.trim();
+      if (!url) return;
+      if (range && range.length > 0) {
+        q.format("link", url, "user");
+      } else {
+        const idx = range ? range.index : q.getLength();
+        q.insertText(idx, url, { link: url }, "user");
+        q.setSelection(idx + url.length, 0, "user");
+      }
       onChangeRef.current(q.getContents().ops ?? []);
     },
   }));

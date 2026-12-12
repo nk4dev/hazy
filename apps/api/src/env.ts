@@ -26,6 +26,9 @@ const envSchema = z.object({
   OPENROUTER_MODEL_ID: z.string().min(1).default("google/gemma-4-26b-a4b-it:free"),
   OPENROUTER_SITE_URL: z.string().url().default("http://localhost:3100"),
   OPENROUTER_APP_NAME: z.string().min(1).default("Hazy"),
+
+  CF_AI_GATEWAY_ACCOUNT_ID: z.string().min(1).optional(),
+  CF_AI_GATEWAY_ID: z.string().min(1).optional(),
 });
 
 /**

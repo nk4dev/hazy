@@ -65,7 +65,11 @@ function dateRangeConditions({ from, to }: DateRange): SQL[] {
 export async function searchUserItems(
   userId: string,
   query: string,
-  { limit = 8, dateRange = {} }: { limit?: number; dateRange?: DateRange } = {}
+  {
+    limit = 8,
+    dateRange = {},
+    profileId,
+  }: { limit?: number; dateRange?: DateRange; profileId?: string } = {}
 ): Promise<SearchHit[]> {
   const { text, domain, tags } = parseSearchQuery(query);
   const trimmed = text.trim();
@@ -74,7 +78,11 @@ export async function searchUserItems(
 
   const db = getDb();
 
-  const scopeConditions: SQL[] = [eq(savedUrls.userId, userId), ...dateRangeConditions(dateRange)];
+  const scopeConditions: SQL[] = [
+    eq(savedUrls.userId, userId),
+    ...(profileId ? [eq(savedUrls.profileId, profileId)] : []),
+    ...dateRangeConditions(dateRange),
+  ];
   if (domain) scopeConditions.push(ilike(savedUrls.domain, `%${domain}%`));
   if (tags.length > 0) scopeConditions.push(arrayContains(savedUrls.tags, tags));
 
@@ -140,13 +148,20 @@ export async function searchUserItems(
 export async function getRecentUserItems(
   userId: string,
   limit: number,
-  dateRange: DateRange = {}
+  dateRange: DateRange = {},
+  profileId?: string
 ): Promise<SearchHit[]> {
   const db = getDb();
   const rows = await db
     .select()
     .from(savedUrls)
-    .where(and(eq(savedUrls.userId, userId), ...dateRangeConditions(dateRange)))
+    .where(
+      and(
+        eq(savedUrls.userId, userId),
+        ...(profileId ? [eq(savedUrls.profileId, profileId)] : []),
+        ...dateRangeConditions(dateRange)
+      )
+    )
     .orderBy(desc(savedUrls.createdAt))
     .limit(limit);
 

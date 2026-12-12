@@ -1,3 +1,4 @@
+import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import { ApiError } from "./errors";
 
@@ -8,13 +9,19 @@ export function ok<T>(data: T, init?: { status?: number }): Response {
 
 /**
  * Failure envelope: `{ error: { code, message, details? } }`. Used as the body
- * of Hono's `onError` — every thrown `ApiError` / `ZodError` maps here, anything
- * else becomes a logged 500.
+ * of Hono's `onError` — every thrown `ApiError` / `HTTPException` / `ZodError`
+ * maps here, anything else becomes a logged 500.
  */
 export function fail(error: unknown): Response {
   if (error instanceof ApiError) {
     return Response.json(
       { error: { code: error.code, message: error.message, details: error.details } },
+      { status: error.status }
+    );
+  }
+  if (error instanceof HTTPException) {
+    return Response.json(
+      { error: { code: "upstream_error", message: error.message || "Upstream request failed." } },
       { status: error.status }
     );
   }

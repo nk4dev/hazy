@@ -142,12 +142,36 @@ export async function getItem(userId: string, id: string): Promise<Item | undefi
   return row ? toItem(row) : undefined;
 }
 
+async function ensureDefaultProfileId(userId: string): Promise<string> {
+  const existing = await db.query.profiles.findFirst({
+    where: (t, { and, eq }) => and(eq(t.userId, userId), eq(t.name, "private")),
+  });
+  if (existing) return existing.id;
+  const first = await db.query.profiles.findFirst({
+    where: (t, { eq }) => eq(t.userId, userId),
+  });
+  if (first) return first.id;
+  const [created] = await db
+    .insert(schema.profiles)
+    .values({ userId, name: "private" })
+    .onConflictDoNothing({ target: [schema.profiles.userId, schema.profiles.name] })
+    .returning();
+  if (created) return created.id;
+  const fallback = await db.query.profiles.findFirst({
+    where: (t, { and, eq }) => and(eq(t.userId, userId), eq(t.name, "private")),
+  });
+  if (!fallback) throw new Error("failed to resolve default profile");
+  return fallback.id;
+}
+
 export async function addItem(userId: string, url: string): Promise<Item> {
   const site = siteFromUrl(url);
+  const profileId = await ensureDefaultProfileId(userId);
   const [row] = await db
     .insert(schema.savedUrls)
     .values({
       userId,
+      profileId,
       url,
       normalizedUrl: normalizeUrl(url),
       domain: site,
@@ -156,7 +180,7 @@ export async function addItem(userId: string, url: string): Promise<Item> {
       fetchStatus: "pending",
     })
     .onConflictDoUpdate({
-      target: [schema.savedUrls.userId, schema.savedUrls.normalizedUrl],
+      target: [schema.savedUrls.profileId, schema.savedUrls.normalizedUrl],
       set: { fetchStatus: "pending", updatedAt: new Date() },
     })
     .returning();
@@ -173,10 +197,12 @@ export async function addMemo(userId: string, text: string): Promise<Item> {
   const token = `hazy:memo:${crypto.randomUUID()}`;
   const firstLine = text.trim().split("\n")[0].trim();
   const title = firstLine.length > 60 ? `${firstLine.slice(0, 60)}…` : firstLine || "メモ";
+  const profileId = await ensureDefaultProfileId(userId);
   const [row] = await db
     .insert(schema.savedUrls)
     .values({
       userId,
+      profileId,
       url: token,
       normalizedUrl: token,
       domain: "メモ",

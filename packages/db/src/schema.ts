@@ -74,6 +74,23 @@ export const userPreferences = pgTable("user_preferences", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const profiles = pgTable(
+  "profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 100 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("profiles_user_name_unique").on(table.userId, table.name),
+    index("profiles_user_id_idx").on(table.userId),
+  ]
+);
+
 export const savedUrls = pgTable(
   "saved_urls",
   {
@@ -81,6 +98,9 @@ export const savedUrls = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     url: text("url").notNull(),
     normalizedUrl: text("normalized_url").notNull(),
     domain: varchar("domain", { length: 255 }),
@@ -127,8 +147,9 @@ export const savedUrls = pgTable(
       .default(sql`ARRAY[]::text[]`),
   },
   (table) => [
-    unique("saved_urls_user_normalized_unique").on(table.userId, table.normalizedUrl),
+    unique("saved_urls_profile_normalized_unique").on(table.profileId, table.normalizedUrl),
     index("saved_urls_user_id_idx").on(table.userId),
+    index("saved_urls_profile_id_idx").on(table.profileId),
     index("saved_urls_search_vector_idx").using("gin", table.searchVector),
     index("saved_urls_tags_idx").using("gin", table.tags),
   ]
@@ -163,6 +184,9 @@ export const collections = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 255 }).notNull(),
     description: text("description"),
     color: varchar("color", { length: 32 }),
@@ -173,7 +197,10 @@ export const collections = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("collections_user_id_idx").on(table.userId)]
+  (table) => [
+    index("collections_user_id_idx").on(table.userId),
+    index("collections_profile_id_idx").on(table.profileId),
+  ]
 );
 
 export const collectionItems = pgTable(
@@ -222,11 +249,17 @@ export const askThreads = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("ask_threads_user_id_idx").on(table.userId)]
+  (table) => [
+    index("ask_threads_user_id_idx").on(table.userId),
+    index("ask_threads_profile_id_idx").on(table.profileId),
+  ]
 );
 
 export const askMessages = pgTable(
@@ -435,6 +468,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
     fields: [users.id],
     references: [userPreferences.userId],
   }),
+  profiles: many(profiles),
   savedUrls: many(savedUrls),
   collections: many(collections),
   askThreads: many(askThreads),
@@ -447,8 +481,16 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
 }));
 
+export const profilesRelations = relations(profiles, ({ one, many }) => ({
+  user: one(users, { fields: [profiles.userId], references: [users.id] }),
+  savedUrls: many(savedUrls),
+  collections: many(collections),
+  askThreads: many(askThreads),
+}));
+
 export const savedUrlsRelations = relations(savedUrls, ({ one, many }) => ({
   user: one(users, { fields: [savedUrls.userId], references: [users.id] }),
+  profile: one(profiles, { fields: [savedUrls.profileId], references: [profiles.id] }),
   readLaterState: one(readLaterState, {
     fields: [savedUrls.id],
     references: [readLaterState.savedUrlId],
@@ -474,6 +516,7 @@ export const readLaterStateRelations = relations(readLaterState, ({ one }) => ({
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
   user: one(users, { fields: [collections.userId], references: [users.id] }),
+  profile: one(profiles, { fields: [collections.profileId], references: [profiles.id] }),
   items: many(collectionItems),
 }));
 
@@ -497,6 +540,7 @@ export const collectionItemsRelations = relations(collectionItems, ({ one }) => 
 
 export const askThreadsRelations = relations(askThreads, ({ one, many }) => ({
   user: one(users, { fields: [askThreads.userId], references: [users.id] }),
+  profile: one(profiles, { fields: [askThreads.profileId], references: [profiles.id] }),
   messages: many(askMessages),
 }));
 

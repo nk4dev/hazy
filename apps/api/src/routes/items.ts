@@ -14,10 +14,10 @@ import type { AppEnv } from "@/types/hono";
 
 export const items = new Hono<AppEnv>();
 
-async function loadOwnedItem(userId: string, id: string) {
+async function loadOwnedItem(userId: string, profileId: string, id: string) {
   const db = getDb();
   const row = await db.query.savedUrls.findFirst({
-    where: and(eq(savedUrls.id, id), eq(savedUrls.userId, userId)),
+    where: and(eq(savedUrls.id, id), eq(savedUrls.userId, userId), eq(savedUrls.profileId, profileId)),
     with: { readLaterState: true },
   });
   if (!row) throw new NotFoundError("Saved URL");
@@ -42,6 +42,7 @@ const listQuerySchema = z.object({
 
 items.get("/", async (c) => {
   const user = c.get("user");
+  const profile = c.get("profile");
   const { cursor, limit, sort } = listQuerySchema.parse({
     cursor: c.req.query("cursor"),
     limit: c.req.query("limit"),
@@ -55,7 +56,7 @@ items.get("/", async (c) => {
     cursorCreatedAt = cursorRow?.createdAt;
   }
 
-  const conditions = [eq(savedUrls.userId, user.id)];
+  const conditions = [eq(savedUrls.userId, user.id), eq(savedUrls.profileId, profile.id)];
   if (cursorCreatedAt) {
     conditions.push(
       sort === "newest"
@@ -84,12 +85,17 @@ const createSchema = z.object({ url: z.string().min(1) });
 
 items.post("/", async (c) => {
   const user = c.get("user");
+  const profile = c.get("profile");
   const { url } = createSchema.parse(await c.req.json());
   const { url: cleanUrl, normalizedUrl, domain } = parseAndNormalizeUrl(url);
   const db = getDb();
 
   const existing = await db.query.savedUrls.findFirst({
-    where: and(eq(savedUrls.userId, user.id), eq(savedUrls.normalizedUrl, normalizedUrl)),
+    where: and(
+      eq(savedUrls.userId, user.id),
+      eq(savedUrls.profileId, profile.id),
+      eq(savedUrls.normalizedUrl, normalizedUrl)
+    ),
   });
   if (existing) {
     return ok(serializeSavedUrl(existing), { status: 200 });
@@ -103,6 +109,7 @@ items.post("/", async (c) => {
       result.status === "success"
         ? {
             userId: user.id,
+            profileId: profile.id,
             url: cleanUrl,
             normalizedUrl,
             domain,
@@ -117,6 +124,7 @@ items.post("/", async (c) => {
           }
         : {
             userId: user.id,
+            profileId: profile.id,
             url: cleanUrl,
             normalizedUrl,
             domain,
@@ -133,7 +141,8 @@ items.post("/", async (c) => {
 
 items.get("/:id", async (c) => {
   const user = c.get("user");
-  const row = await loadOwnedItem(user.id, c.req.param("id"));
+  const profile = c.get("profile");
+  const row = await loadOwnedItem(user.id, profile.id, c.req.param("id"));
   return ok(serializeSavedUrl(row, row.readLaterState));
 });
 
@@ -146,8 +155,9 @@ const patchSchema = z.object({
 
 items.patch("/:id", async (c) => {
   const user = c.get("user");
+  const profile = c.get("profile");
   const id = c.req.param("id");
-  await loadOwnedItem(user.id, id);
+  await loadOwnedItem(user.id, profile.id, id);
   const { tags, ...body } = patchSchema.parse(await c.req.json());
   const db = getDb();
   const [updated] = await db
@@ -157,26 +167,30 @@ items.patch("/:id", async (c) => {
       ...(tags ? { tags: normalizeTags(tags) } : {}),
       updatedAt: new Date(),
     })
-    .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id)))
+    .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id), eq(savedUrls.profileId, profile.id)))
     .returning();
   return ok(serializeSavedUrl(updated));
 });
 
 items.delete("/:id", async (c) => {
   const user = c.get("user");
+  const profile = c.get("profile");
   const id = c.req.param("id");
-  await loadOwnedItem(user.id, id);
+  await loadOwnedItem(user.id, profile.id, id);
   const db = getDb();
-  await db.delete(savedUrls).where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id)));
+  await db
+    .delete(savedUrls)
+    .where(and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id), eq(savedUrls.profileId, profile.id)));
   return ok({ id });
 });
 
 items.post("/:id/refetch", async (c) => {
   const user = c.get("user");
+  const profile = c.get("profile");
   const id = c.req.param("id");
   const db = getDb();
   const existing = await db.query.savedUrls.findFirst({
-    where: and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id)),
+    where: and(eq(savedUrls.id, id), eq(savedUrls.userId, user.id), eq(savedUrls.profileId, profile.id)),
   });
   if (!existing) throw new NotFoundError("Saved URL");
 
@@ -212,7 +226,8 @@ items.post("/:id/refetch", async (c) => {
 
 items.post("/:id/summarize", async (c) => {
   const user = c.get("user");
-  const result = await summarizeItem(user.id, c.req.param("id"));
+  const profile = c.get("profile");
+  const result = await summarizeItem(user.id, c.req.param("id"), profile.id);
   return ok(result);
 });
 
@@ -226,7 +241,8 @@ const IMAGE_FETCH_TIMEOUT_MS = 8000;
  */
 items.get("/:id/image", async (c) => {
   const user = c.get("user");
-  const row = await loadOwnedItem(user.id, c.req.param("id"));
+  const profile = c.get("profile");
+  const row = await loadOwnedItem(user.id, profile.id, c.req.param("id"));
 
   let imageUrl = row.ogImageUrl;
   if (!imageUrl) {

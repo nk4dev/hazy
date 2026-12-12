@@ -75,9 +75,10 @@ function parseArgs(argumentsJson: string): { query: string; limit: number; dateR
  */
 export async function runSearchSavedLinksTool(
   userId: string,
-  argumentsJson: string
+  argumentsJson: string,
+  profileId?: string
 ): Promise<SearchHit[]> {
   const { query, limit, dateRange } = parseArgs(argumentsJson);
-  const hits = query ? await searchUserItems(userId, query, { limit, dateRange }) : [];
-  return hits.length > 0 ? hits : getRecentUserItems(userId, limit, dateRange);
+  const hits = query ? await searchUserItems(userId, query, { limit, dateRange, profileId }) : [];
+  return hits.length > 0 ? hits : getRecentUserItems(userId, limit, dateRange, profileId);
 }

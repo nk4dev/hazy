@@ -11,7 +11,7 @@ import type { InboxItem } from "@/lib/read-later/bucketing";
  * my read later list", since that's app state — not something present in
  * any saved page's own content).
  */
-export async function getReadLaterQueue(userId: string): Promise<InboxItem[]> {
+export async function getReadLaterQueue(userId: string, profileId?: string): Promise<InboxItem[]> {
   const db = getDb();
   const now = new Date();
 
@@ -27,8 +27,9 @@ export async function getReadLaterQueue(userId: string): Promise<InboxItem[]> {
   });
 
   return rows
-    .filter((row): row is typeof row & { savedUrl: NonNullable<typeof row.savedUrl> } =>
-      Boolean(row.savedUrl)
+    .filter(
+      (row): row is typeof row & { savedUrl: NonNullable<typeof row.savedUrl> } =>
+        Boolean(row.savedUrl) && (!profileId || row.savedUrl.profileId === profileId)
     )
     .map((row) => ({ ...row.savedUrl, readLater: row }));
 }

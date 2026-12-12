@@ -11,7 +11,8 @@ export type CollectionSummary = { summary: string; summaryUpdatedAt: string };
 export async function summarizeCollection(
   userId: string,
   collectionId: string,
-  requestedLocale?: string
+  requestedLocale?: string,
+  profileId?: string
 ): Promise<CollectionSummary> {
   if (!isOpenRouterConfigured()) {
     throw new ServiceNotConfiguredError("openrouter");
@@ -19,7 +20,11 @@ export async function summarizeCollection(
 
   const db = getDb();
   const collection = await db.query.collections.findFirst({
-    where: and(eq(collections.id, collectionId), eq(collections.userId, userId)),
+    where: and(
+      eq(collections.id, collectionId),
+      eq(collections.userId, userId),
+      ...(profileId ? [eq(collections.profileId, profileId)] : [])
+    ),
   });
   if (!collection) throw new NotFoundError("Collection");
 

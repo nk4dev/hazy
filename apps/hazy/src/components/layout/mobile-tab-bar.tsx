@@ -2,6 +2,7 @@
 
 import { useClerk, useUser } from "@clerk/nextjs";
 import {
+  Check,
   ChevronRight,
   CircleUser,
   Layers,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { useProfile } from "@/components/profile/profile-provider";
 import { SaveUrlDialog } from "@/components/save/save-url-dialog";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -77,10 +79,12 @@ function Tab({
 export function MobileTabBar() {
   const t = useTranslations("nav");
   const tCommon = useTranslations("common");
+  const tProfiles = useTranslations("profiles");
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const { user } = useUser();
-  const { openUserProfile, signOut } = useClerk();
+  const { signOut } = useClerk();
+  const { profiles, activeProfile, switchProfile, setAccountDialogOpen } = useProfile();
   const locale = useLocale();
   const menuActive = isActive(pathname, "/collections") || isActive(pathname, "/settings");
 
@@ -141,12 +145,42 @@ export function MobileTabBar() {
             ))}
           </ul>
           <div className="mt-2 flex flex-col border-t border-border/70 pt-2">
+            {profiles.length > 0 && (
+              <div className="px-3 py-1.5">
+                <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+                  {tProfiles("label")}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {profiles.map((p) => {
+                    const active = p.id === activeProfile?.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          switchProfile(p.id);
+                          setMenuOpen(false);
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium",
+                          active
+                            ? "border-primary/50 bg-primary/10 text-primary"
+                            : "border-border/70 text-muted-foreground"
+                        )}
+                      >
+                        {active && <Check className="size-3" />}
+                        {p.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => {
-                // Clerk's modal renders outside the sheet, so close the sheet first.
                 setMenuOpen(false);
-                openUserProfile();
+                setAccountDialogOpen(true);
               }}
               className="hz-interactive flex min-h-14 items-center gap-4 rounded-xl px-3 text-left text-[16px]"
             >
