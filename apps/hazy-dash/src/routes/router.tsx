@@ -1,12 +1,23 @@
-"use client";
-
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+} from "@tanstack/react-router";
 import { ExternalLink, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ConnectScreen } from "@/components/connect-screen";
 import { DashProvider, useDash } from "@/components/dash-provider";
 import { HazyMark } from "@/components/hazy-mark";
-import { AskBox, QuickSave, RecentSaves, TodaysThree, WeekStats } from "@/components/hazy-widgets";
+import {
+  AskBox,
+  QuickSave,
+  RecentSaves,
+  TodaysThree,
+  WeekStats,
+} from "@/components/hazy-widgets";
 import { WeatherCard } from "@/components/weather-card";
+import { completeConnect } from "@/lib/connect";
 import { HAZY_URL } from "@/lib/env";
 
 function useNow() {
@@ -24,7 +35,8 @@ function Dashboard() {
   if (!connected) return <ConnectScreen />;
 
   const hour = now.getHours();
-  const greeting = hour < 11 ? t.greetingMorning : hour < 18 ? t.greetingDay : t.greetingEvening;
+  const greeting =
+    hour < 11 ? t.greetingMorning : hour < 18 ? t.greetingDay : t.greetingEvening;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-10 sm:px-6">
@@ -65,7 +77,6 @@ function Dashboard() {
       </header>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {/* min-w-0: the hourly forecast strip must scroll inside its card, not widen the column. */}
         <div className="flex min-w-0 flex-col gap-4">
           <WeatherCard />
           <WeekStats />
@@ -83,10 +94,64 @@ function Dashboard() {
   );
 }
 
-export default function Page() {
+function Callback() {
+  const { t } = useDash();
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    window.history.replaceState(null, "", "/callback");
+    completeConnect(params).then((result) => {
+      if (result.ok) {
+        window.location.replace("/");
+        return;
+      }
+      setError(
+        result.reason === "denied"
+          ? t.denied
+          : result.reason === "state"
+            ? t.stateError
+            : t.exchangeError
+      );
+    });
+  }, [t]);
+
+  if (error) return <ConnectScreen error={error} />;
   return (
-    <DashProvider>
-      <Dashboard />
-    </DashProvider>
+    <main className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
+      {t.connecting}
+    </main>
   );
+}
+
+const rootRoute = createRootRoute({
+  component: () => (
+    <DashProvider>
+      <Outlet />
+    </DashProvider>
+  ),
+});
+
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  component: Dashboard,
+});
+
+const callbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/callback",
+  component: Callback,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, callbackRoute]);
+
+export const router = createRouter({
+  routeTree,
+});
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
 }

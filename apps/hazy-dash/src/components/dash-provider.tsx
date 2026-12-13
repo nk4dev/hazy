@@ -1,6 +1,5 @@
-"use client";
-
 import { ApiClientError, createHazyClient, type HazyClient } from "@repo/api-client";
+import { signOut, useSession } from "@repo/api-client/react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useContext, useState, useSyncExternalStore } from "react";
 import { clearToken, getToken } from "@/lib/connect";
@@ -34,21 +33,28 @@ const notify = () => {
 };
 
 export function DashProvider({ children }: { children: React.ReactNode }) {
-  // `undefined` on the server: render nothing until we can read storage.
-  const token = useSyncExternalStore(subscribe, getToken, () => undefined);
+  const token = useSyncExternalStore(subscribe, getToken, () => null);
   const locale = useSyncExternalStore(subscribe, detectLocale, () => "ja" as const);
+  const { data: session, isPending } = useSession();
 
   const [client] = useState(() =>
-    createHazyClient({ baseUrl: API_URL, getToken: async () => getToken() })
+    createHazyClient({
+      baseUrl: API_URL,
+      credentials: "include",
+      getToken: async () => getToken(),
+    })
   );
 
   const disconnect = () => {
     clearToken();
+    if (session?.user) {
+      signOut().catch(() => {});
+    }
     queryClient.clear();
     notify();
   };
 
-  // A 401 means the token was revoked in hazy's settings — back to Connect.
+  // A 401 means the token was revoked or session expired — back to Connect.
   const onError = (error: unknown) => {
     if (error instanceof ApiClientError && error.status === 401) disconnect();
   };
@@ -61,12 +67,14 @@ export function DashProvider({ children }: { children: React.ReactNode }) {
       })
   );
 
-  if (token === undefined) return null;
+  if (token === null && isPending) return null;
+
+  const connected = token !== null || Boolean(session?.user);
 
   return (
     <QueryClientProvider client={queryClient}>
       <DashContext.Provider
-        value={{ client, t: strings(locale), locale, connected: token !== null, disconnect }}
+        value={{ client, t: strings(locale), locale, connected, disconnect }}
       >
         {children}
       </DashContext.Provider>
