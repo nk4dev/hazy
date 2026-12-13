@@ -6,5 +6,9 @@ import type { AppProfile } from "@/lib/auth/profile";
  * resolved from `X-Hazy-Profile-Id`, and `authVia` says which kind of bearer
  * got it there (a connected app's `hz_…` token can't manage connections). */
 export type AppEnv = {
-  Variables: { user: AppUser; profile: AppProfile; authVia: "clerk" | "api_token" };
+  Variables: {
+    user: AppUser;
+    profile: AppProfile;
+    authVia: "clerk" | "better_auth" | "api_token";
+  };
 };

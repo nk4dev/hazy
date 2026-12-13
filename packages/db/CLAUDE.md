@@ -17,3 +17,4 @@ The one Drizzle schema for the whole repo (`apps/hazy` no longer imports it;
   additive; `sql/search-vector-trigger.sql` is applied out of band (`pnpm db:trigger`).
 - `getDb()` (`src/client.ts`): postgres.js for `localhost`/`127.0.0.1`, Neon HTTP
   driver otherwise. `DeltaOp` (`src/delta.ts`) types `notes.body`.
+- `users.clerk_id` is nullable for Better Auth transition; `session`, `account`, and `verification` store Better Auth state.

@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { env } from "@/env";
+import { env, isBetterAuthConfigured } from "@/env";
 import { fail } from "@/lib/api/response";
 import { isConnectedOrigin } from "@/lib/auth/api-token";
+import { getBetterAuth } from "@/lib/auth/better-auth";
 import { authMiddleware } from "@/middleware/auth";
 import { ask } from "@/routes/ask";
 import { collections_ } from "@/routes/collections";
@@ -18,11 +19,15 @@ import type { AppEnv } from "@/types/hono";
 
 function allowedOrigins(): string[] {
   return [
-    env.NEXT_PUBLIC_APP_URL,
-    "http://localhost:3100",
-    ...(env.CORS_ALLOWED_ORIGINS?.split(",")
-      .map((s) => s.trim())
-      .filter(Boolean) ?? []),
+    ...new Set([
+      env.NEXT_PUBLIC_APP_URL,
+      "http://localhost:3000",
+      "http://localhost:3100",
+      "http://localhost:3200",
+      ...(env.CORS_ALLOWED_ORIGINS?.split(",")
+        .map((s) => s.trim())
+        .filter(Boolean) ?? []),
+    ]),
   ];
 }
 
@@ -30,23 +35,62 @@ export function createApp() {
   const app = new Hono<AppEnv>();
 
   app.use(
-    "/v1/*",
+    "/api/auth/*",
     cors({
-      origin: async (origin, c) => {
-        if (allowedOrigins().includes(origin)) return origin;
-        // "Connect with Hazy": the code exchange comes from a client we don't
-        // know yet (PKCE is the proof), and afterwards that client's origin is
-        // allowed for as long as it holds an unrevoked `hz_…` token.
-        if (c.req.path === "/v1/connect/token") return origin;
-        return (await isConnectedOrigin(origin)) ? origin : null;
-      },
-      allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-      allowHeaders: ["Content-Type", "Authorization", "X-Hazy-Profile-Id"],
-      exposeHeaders: ["Content-Disposition"],
-      credentials: false,
+      origin: (origin) => (allowedOrigins().includes(origin) ? origin : null),
+      allowMethods: ["GET", "POST", "OPTIONS"],
+      allowHeaders: ["Content-Type", "Authorization"],
+      credentials: true,
       maxAge: 86400,
     })
   );
+
+  app.on(["GET", "POST"], "/api/auth/*", (c) => {
+    if (!isBetterAuthConfigured()) {
+      return c.json(
+        {
+          error: {
+            code: "service_not_configured",
+            message: "Better Auth is not configured yet.",
+          },
+        },
+        503
+      );
+    }
+    return getBetterAuth().handler(c.req.raw);
+  });
+
+  const firstPartyV1Cors = cors({
+    origin: (origin) => (allowedOrigins().includes(origin) ? origin : null),
+    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization", "X-Hazy-Profile-Id"],
+    exposeHeaders: ["Content-Disposition"],
+    credentials: true,
+    maxAge: 86400,
+  });
+
+  const thirdPartyV1Cors = cors({
+    origin: async (origin, c) => {
+      // "Connect with Hazy": the code exchange comes from a client we don't
+      // know yet (PKCE is the proof), and afterwards that client's origin is
+      // allowed for as long as it holds an unrevoked `hz_…` token.
+      if (c.req.path === "/v1/connect/token") return origin;
+      return (await isConnectedOrigin(origin)) ? origin : null;
+    },
+    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization", "X-Hazy-Profile-Id"],
+    exposeHeaders: ["Content-Disposition"],
+    credentials: false,
+    maxAge: 86400,
+  });
+
+  app.use("/v1/*", (c, next) => {
+    const origin = c.req.header("Origin");
+    if (origin && allowedOrigins().includes(origin)) {
+      return firstPartyV1Cors(c, next);
+    }
+    return thirdPartyV1Cors(c, next);
+  });
 
   // Every thrown ApiError / ZodError -> shared envelope; anything else -> 500.
   app.onError((err) => fail(err));

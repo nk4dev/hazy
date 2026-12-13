@@ -32,6 +32,11 @@ vi.mock("@/lib/auth/api-token", () => ({
   isConnectedOrigin: vi.fn(async () => false),
 }));
 
+vi.mock("@/lib/auth/better-auth", () => ({
+  getBetterAuth: vi.fn(),
+  resolveBetterAuthSession: vi.fn(async () => null),
+}));
+
 vi.mock("@/lib/auth/current-user", () => ({
   authenticate: vi.fn(async () => (mockState.authenticated ? mockState.user.clerkId : null)),
   resolveUser: vi.fn(async () => mockState.user),

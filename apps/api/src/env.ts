@@ -29,6 +29,12 @@ const envSchema = z.object({
 
   CF_AI_GATEWAY_ACCOUNT_ID: z.string().min(1).optional(),
   CF_AI_GATEWAY_ID: z.string().min(1).optional(),
+
+  BETTER_AUTH_SECRET: z.string().min(1).optional(),
+  BETTER_AUTH_URL: z.string().url().optional(),
+  GITHUB_CLIENT_ID: z.string().min(1).optional(),
+  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
+  COOKIE_DOMAIN: z.string().min(1).optional(),
 });
 
 /**
@@ -60,6 +66,8 @@ export const isClerkConfigured = () =>
   Boolean(env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && env.CLERK_SECRET_KEY);
 export const isClerkWebhookConfigured = () => Boolean(env.CLERK_WEBHOOK_SIGNING_SECRET);
 export const isOpenRouterConfigured = () => Boolean(env.OPENROUTER_API_KEY);
+export const isBetterAuthConfigured = () =>
+  Boolean(env.DATABASE_URL && env.BETTER_AUTH_SECRET && env.BETTER_AUTH_URL);
 
 export type CoreService = "database" | "clerk";
 export type MissingService = CoreService | "openrouter";
