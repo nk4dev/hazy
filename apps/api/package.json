@@ -9,6 +9,7 @@
     "deploy": "wrangler deploy",
     "lint": "biome lint .",
     "check-types": "tsc --noEmit",
+    "test": "vitest run src/",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "@types/node": "^20",
     "tsx": "^4.19.2",
     "typescript": "^5",
+    "vitest": "^3.2.7",
     "wrangler": "^4.123.0"
   }
 }
