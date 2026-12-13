@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   askThreadProfiles,
@@ -63,42 +63,30 @@ export async function resolveActiveProfile(
 export function savedUrlInProfile(profileId: string): SQL {
   const db = getDb();
   const sub = db
-    .select({ one: sql`1` })
+    .select({ id: savedUrlProfiles.savedUrlId })
     .from(savedUrlProfiles)
-    .where(
-      and(eq(savedUrlProfiles.savedUrlId, savedUrls.id), eq(savedUrlProfiles.profileId, profileId))
-    );
-  return or(eq(savedUrls.profileId, profileId), exists(sub)) as SQL;
+    .where(eq(savedUrlProfiles.profileId, profileId));
+  return or(eq(savedUrls.profileId, profileId), inArray(savedUrls.id, sub)) as SQL;
 }
 
 /** SQL predicate matching collections assigned to `profileId` (primary or junction). */
 export function collectionInProfile(profileId: string): SQL {
   const db = getDb();
   const sub = db
-    .select({ one: sql`1` })
+    .select({ id: collectionProfiles.collectionId })
     .from(collectionProfiles)
-    .where(
-      and(
-        eq(collectionProfiles.collectionId, collections.id),
-        eq(collectionProfiles.profileId, profileId)
-      )
-    );
-  return or(eq(collections.profileId, profileId), exists(sub)) as SQL;
+    .where(eq(collectionProfiles.profileId, profileId));
+  return or(eq(collections.profileId, profileId), inArray(collections.id, sub)) as SQL;
 }
 
 /** SQL predicate matching askThreads assigned to `profileId` (primary or junction). */
 export function askThreadInProfile(profileId: string): SQL {
   const db = getDb();
   const sub = db
-    .select({ one: sql`1` })
+    .select({ id: askThreadProfiles.askThreadId })
     .from(askThreadProfiles)
-    .where(
-      and(
-        eq(askThreadProfiles.askThreadId, askThreads.id),
-        eq(askThreadProfiles.profileId, profileId)
-      )
-    );
-  return or(eq(askThreads.profileId, profileId), exists(sub)) as SQL;
+    .where(eq(askThreadProfiles.profileId, profileId));
+  return or(eq(askThreads.profileId, profileId), inArray(askThreads.id, sub)) as SQL;
 }
 
 /**

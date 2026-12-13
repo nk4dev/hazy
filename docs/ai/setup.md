@@ -79,7 +79,7 @@ pnpm exec wrangler secret put OPENROUTER_API_KEY   # 任意
   }
 }
 ```
-- **カスタムドメイン**: `apps/hazy-note/wrangler.jsonc` と `apps/hazy-dash/wrangler.jsonc` には `routes` が定義済みです。`apps/hazy` (`hz.nknighta.me`) をカスタムドメインに紐づける場合は Cloudflare ダッシュボードまたは `apps/hazy/wrangler.jsonc` の `routes` で設定してください。
+- **カスタムドメイン**: `apps/hazy/wrangler.jsonc` (`hz.nknighta.me`)、`apps/hazy-note/wrangler.jsonc` (`note.hz.nknighta.me`)、`apps/hazy-dash/wrangler.jsonc` (`dash.hz.nknighta.me`) の各ファイルに `routes` が定義済みです。
 - **環境変数（Vite ビルド時埋め込み / 任意）**:
   - `*.hz.nknighta.me` ドメイン上でアクセスされた場合、`packages/api-client/src/auth.ts` の `resolveDefaultApiBaseUrl()` 等が自動的に本番 URL（`https://api.hz.nknighta.me`, `https://hz.nknighta.me`, `https://note.hz.nknighta.me`）へフォールバックします。
   - 別ドメインへデプロイする場合のみ、`vite build` 前に以下を指定してください：
