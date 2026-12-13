@@ -1,75 +1,47 @@
 # hazy
 
-Turborepo for **hazy** and **hazy-note** — two views of one product, one Clerk
-tenant, one database, one API.
+Turborepo for **hazy**, **hazy-note**, and **hazy-dash** — unified onto **Vite + React + TanStack Router SPAs** on Cloudflare Workers Static Assets, a single **Hono API (`apps/api`)**, one **Better Auth GitHub SSO** session across `*.hz.nknighta.me`, and one **Neon Postgres (`@repo/db`)** database.
 
-**Overview / showcase:** https://apps.nknighta.me/hazy/ (`docs/`, GitHub Pages) —
-what it is, the architecture, and the AI-native toolchain it's built with.
-Every commit here is agent-authored.
+**Overview / showcase:** https://apps.nknighta.me/hazy/ (`docs/`, GitHub Pages)
 
 | | |
 |---|---|
-| `apps/hazy` | Save URLs, search your reading, ask questions about it, read-later digest. Pure frontend (Next 16, Turbopack, next-intl en/ja) — talks to `apps/api`. |
-| `apps/hazy-note` | Turn saved URLs into your own writing: capture → organise → notes (Quill editor) → compare → export. Next 16. Still has its own `/api/*` route handlers. |
-| `apps/hazy-dash` | A home-screen dashboard — weather, today's reading, recent saves, quick save, Ask. Connects to Hazy as a third-party app ("Connect with Hazy"), so it doubles as the reference client for that flow. Live at `dash.hz.nknighta.me` (dev `:3200`). |
-| `apps/api` | The hazy backend — a **Hono Worker** for `api.hz.nknighta.me`. Serves hazy's `/v1/**` JSON API + the Clerk webhook. See `apps/api/README.md`. |
-| `packages/api-client` | `@repo/api-client` — the typed client (`createHazyClient` / `useHazyClient`) + the wire-contract DTO types, shared by hazy and any future native client. |
-| `packages/db` | `@repo/db` — the single Drizzle schema + client + migrations + search-vector trigger. See `packages/db/README.md`. |
-
-Both apps resolve the signed-in Clerk user to a `users` row by `clerk_id`; same
-Clerk instance → same `users.id` → `saved_urls` / `collections` are shared. A URL
-saved in hazy shows up in hazy-note's library and vice versa.
+| `apps/hazy` | Save URLs, search your reading, ask questions about it, read-later digest (`hz.nknighta.me`, dev `:3100`). Vite + React + TanStack Router + `use-intl` (`en` / `ja`). |
+| `apps/hazy-note` | Turn saved URLs into your own writing: capture → organise → notes (Quill 2) → analyze → export (`note.hz.nknighta.me`, dev `:3000`). Vite + React + TanStack Router + `@ternlight/base/web` WASM search. |
+| `apps/hazy-dash` | Home-screen dashboard — weather, today's reading, recent saves, quick save, Ask (`dash.hz.nknighta.me`, dev `:3200`). Vite + React + TanStack Router. |
+| `apps/api` | Unified **Hono Worker** (`api.hz.nknighta.me`, dev `:8787`) serving `/api/auth/*` (Better Auth GitHub SSO), `/v1/**`, and `/v1/note/*`. |
+| `packages/api-client` | `@repo/api-client` — typed client (`createHazyClient` / `useHazyClient`), DTO types, and Better Auth React helpers (`useSession`, `signInWithGitHub`, `signOut`). |
+| `packages/db` | `@repo/db` — single Drizzle schema + client + migrations + search-vector trigger. |
 
 ## Getting started
 
 ```bash
 pnpm install
-# packages/db/.env.local + apps/*/.env.local + apps/api/.dev.vars
-#   — DATABASE_URL, Clerk, OpenRouter
-pnpm run dev     # turbo: api on :8787, hazy-note on :3000, hazy on :3100
+# packages/db/.env.local + apps/api/.dev.vars
+#   — DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, OPENROUTER_API_KEY
+pnpm run dev     # turbo: api :8787, hazy-note :3000, hazy :3100, hazy-dash :3200
 ```
 
-hazy dev needs `NEXT_PUBLIC_API_URL=http://localhost:8787` in `apps/hazy/.env.local`.
-
-Local Postgres for development: `apps/hazy-note/scripts/localdb.sh start`
-(user-owned PG on `127.0.0.1:5433`, no Docker). Then, from `packages/db/`:
-`pnpm db:push && pnpm db:trigger`.
+Local Postgres for development: `apps/hazy-note/scripts/localdb.sh start` (user-owned PG on `127.0.0.1:5433`, no Docker). Then from `packages/db/`: `pnpm db:push && pnpm db:trigger`.
 
 ## Tasks (`pnpm run <task>` at the root → `turbo run`)
 
 | Task | |
 |---|---|
-| `dev` | All dev servers (`--filter=<app>` for one). api runs on `@hono/node-server`; hazy / hazy-note on `next dev --turbopack` |
-| `build` | `next build --turbopack` for the Next apps |
+| `dev` | All dev servers (`--filter=<app>` for one) |
+| `build` | `vite build` for all SPAs (`./dist`) |
 | `lint` | Biome |
 | `check-types` | `tsc --noEmit` across every package |
-| `deploy` / `preview` | `apps/api` — `wrangler deploy` / `wrangler dev` |
-| `cf:build` / `cf:deploy` / `cf:preview` | `apps/hazy` / `apps/hazy-note` — OpenNext → Cloudflare Workers |
-| `db:generate` / `db:migrate` / `db:push` / `db:trigger` / `db:studio` | `@repo/db`, driven by `packages/db/.env.local` |
+| `cf:deploy` | `vite build && wrangler deploy` for SPAs; `wrangler deploy` for `apps/api` |
+| `db:generate` / `db:migrate` / `db:push` / `db:trigger` / `db:studio` | `@repo/db` |
 
 ## Deploy
 
-Three independent Cloudflare Workers, each on its own custom domain:
+Four independent Cloudflare Workers on custom domains:
 
-| Worker | Domain | |
+| Worker | Domain | Type |
 |---|---|---|
-| `hazy-api` (`apps/api`) | `api.hz.nknighta.me` | plain Hono, no OpenNext |
-| `hazy` (`apps/hazy`) | `hz.nknighta.me` | OpenNext |
-| `hazy-note` (`apps/hazy-note`) | `note.hz.nknighta.me` | OpenNext |
-
-- **`apps/api`** — `pnpm run deploy --filter=api`, then `wrangler secret put …`
-  from `apps/api/` for `DATABASE_URL`, `CLERK_SECRET_KEY`,
-  `CLERK_WEBHOOK_SIGNING_SECRET`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`,
-  `OPENROUTER_API_KEY`. Clerk dashboard webhook →
-  `https://api.hz.nknighta.me/v1/webhooks/clerk`.
-- **`apps/hazy`** / **`apps/hazy-note`** — `pnpm run cf:deploy --filter=<app>`,
-  then `wrangler secret put …` for `DATABASE_URL` (hazy-note only),
-  `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `OPENROUTER_API_KEY`
-  (hazy-note only). `NEXT_PUBLIC_*` (incl. hazy's `NEXT_PUBLIC_API_URL`) are
-  inlined at build from `apps/<app>/.env.local` — the `wrangler.jsonc` `vars`
-  mirror them for reference / server-side reads.
-
-`apps/api` and hazy-note reach the database over `@repo/db`'s Neon HTTP driver
-(Workers has no raw TCP). Locally, a `127.0.0.1` `DATABASE_URL` transparently
-switches to the postgres.js TCP driver instead; `apps/api` dev also runs on Node
-(not workerd) so that path just works.
+| `hazy-api` (`apps/api`) | `api.hz.nknighta.me` | Hono Worker (`src/index.ts`) |
+| `hazy` (`apps/hazy`) | `hz.nknighta.me` | Workers Static Assets (`./dist`) |
+| `hazy-note` (`apps/hazy-note`) | `note.hz.nknighta.me` | Workers Static Assets (`./dist`) |
+| `hazy-dash` (`apps/hazy-dash`) | `dash.hz.nknighta.me` | Workers Static Assets (`./dist`) |

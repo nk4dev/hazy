@@ -1,38 +1,18 @@
-# api
+# apps/api — Hono on Cloudflare Workers
 
-hazy's backend — a **Hono Worker** (`hazy-api`) for `api.hz.nknighta.me`.
-Extracted from `apps/hazy`'s old `/api/v1/**` route handlers. See `README.md`
-for the route surface.
+Unified backend (`https://api.hz.nknighta.me`, dev `:8787`) owning all DB access (`@repo/db`), AI/OpenRouter logic, and Better Auth GitHub SSO.
 
-# Layout
+## Auth
+- **Better Auth** (`1.7.30`) mounted at `/api/auth/*` with GitHub OAuth (`socialProviders.github`), cross-subdomain cookies (`.hz.nknighta.me`), and `bearer()` plugin.
+- **Middleware (`src/middleware/auth.ts`)**: Protects `/v1/**` (except `/v1/connect/token`) via either `hz_…` connected-app tokens (`authVia: "api_token"`) or Better Auth sessions (`authVia: "better_auth"`).
+- No Clerk dependencies or webhooks remain.
 
-- `@/*` → `./src/*` (tsconfig paths). The `lib/*` files moved verbatim from
-  `apps/hazy/src/lib` keep their imports because of this.
-- `src/app.ts` builds the Hono app (CORS, `onError`, routers). `src/index.ts` is
-  the Worker entry; `src/server.ts` is local dev on `@hono/node-server`.
-- `src/routes/*` — one Hono sub-app per group. Ported route handlers: `c.get("user")`
-  for the auth'd user, `c.req.param()/.query()/.json()`, `zod .parse()` (caught by
-  `onError`), `return ok(data, { status })`.
-- `src/middleware/auth.ts` — `@clerk/backend` verifies the `Authorization: Bearer`
-  token (or `hz_…` connected-app token), resolves/creates the internal `users` row (`c.get("user")`),
-  and resolves the active `profiles` row from `X-Hazy-Profile-Id` (`c.get("profile")`, defaulting to `"private"`).
-- `src/lib/api/response.ts` — `ok()` / `fail()`, plain `Response.json` (not
-  `NextResponse`). Envelope: `{ data }` / `{ error: { code, message, details? } }`.
+## Routes
+- `/api/auth/*` — Better Auth handler
+- `/v1/items`, `/v1/collections`, `/v1/ask`, `/v1/read-later`, `/v1/search`, `/v1/me`, `/v1/profiles`, `/v1/export`, `/v1/connect`
+- `/v1/note/*` — `hazy-note` domain endpoints (`/items`, `/projects`, `/notes`, `/tags`, `/analyze`, `/search/chat`, `/export`, `/export/gemini`)
 
-# Rules
-
-- **Contract types live in `@repo/api-client`** (`packages/api-client/src/types.ts`),
-  re-exported here as `@/types/api`. Add a DTO there, add the client method in
-  `packages/api-client/src/client.ts`, then the route here — and update the
-  matching genre file in `docs/ai/flutter/` (Flutter client reference).
-- DB via `getDb()` (`@/db` → `@repo/db`). Schema changes → `packages/db` only.
-- Runtime = workerd (prod) / Node (dev). `process.env` is populated from
-  `wrangler.jsonc` vars + `wrangler secret`. Keep the `lib/*` code Workers-safe
-  (no `fs`, no `node:*` beyond what's already there).
-- `pnpm run dev --filter=api` (Node, :8787, reads `.dev.vars`).
-  `pnpm run deploy --filter=api` = `wrangler deploy`. Secrets: `wrangler secret put`
-  from `apps/api/` (never in `wrangler.jsonc`).
-
-# Package manager
-
-`pnpm`. `pnpm add <pkg> --filter api`. One `pnpm-lock.yaml` at the repo root.
+## Runtime & Rules
+- Use `ok()` / `fail()` envelopes from `src/lib/api/response.ts`.
+- Keep `src/lib/*` `workerd`-compatible (`nodejs_compat` + `global_fetch_strictly_public`).
+- Commands: `pnpm --filter api dev`, `check-types`, `lint`, `test`, `deploy`.

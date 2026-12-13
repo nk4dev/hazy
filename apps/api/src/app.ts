@@ -15,7 +15,6 @@ import { noteRoute } from "@/routes/note";
 import { profilesRoute } from "@/routes/profiles";
 import { readLater } from "@/routes/read-later";
 import { search } from "@/routes/search";
-import { webhooks } from "@/routes/webhooks";
 import type { AppEnv } from "@/types/hono";
 
 function allowedOrigins(): string[] {
@@ -98,9 +97,6 @@ export function createApp() {
 
   app.get("/health", (c) => c.json({ ok: true }));
 
-  // Webhook (Svix signature, not a Clerk session): registered before the authed
-  // group so its handler runs and returns before `authMiddleware` in the chain.
-  app.route("/v1/webhooks", webhooks);
   // Code → token exchange: the client has no session yet, PKCE is the proof.
   app.route("/v1/connect/token", connectToken);
 

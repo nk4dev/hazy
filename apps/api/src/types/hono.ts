@@ -9,6 +9,6 @@ export type AppEnv = {
   Variables: {
     user: AppUser;
     profile: AppProfile;
-    authVia: "clerk" | "better_auth" | "api_token";
+    authVia: "better_auth" | "api_token";
   };
 };

@@ -43,11 +43,6 @@ vi.mock("@/lib/auth/better-auth", () => ({
   ),
 }));
 
-vi.mock("@/lib/auth/current-user", () => ({
-  authenticate: vi.fn(async () => null),
-  resolveUser: vi.fn(),
-}));
-
 vi.mock("@/lib/auth/profile", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth/profile")>();
   return {

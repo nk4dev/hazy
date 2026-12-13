@@ -18,10 +18,6 @@ const envSchema = z.object({
 
   DATABASE_URL: z.string().min(1).optional(),
 
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1).optional(),
-  CLERK_SECRET_KEY: z.string().min(1).optional(),
-  CLERK_WEBHOOK_SIGNING_SECRET: z.string().min(1).optional(),
-
   OPENROUTER_API_KEY: z.string().min(1).optional(),
   OPENROUTER_MODEL_ID: z.string().min(1).default("google/gemma-4-26b-a4b-it:free"),
   OPENROUTER_SITE_URL: z.string().url().default("http://localhost:3100"),
@@ -62,12 +58,9 @@ function loadEnv() {
 export const env = loadEnv();
 
 export const isDatabaseConfigured = () => Boolean(env.DATABASE_URL);
-export const isClerkConfigured = () =>
-  Boolean(env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && env.CLERK_SECRET_KEY);
-export const isClerkWebhookConfigured = () => Boolean(env.CLERK_WEBHOOK_SIGNING_SECRET);
 export const isOpenRouterConfigured = () => Boolean(env.OPENROUTER_API_KEY);
 export const isBetterAuthConfigured = () =>
   Boolean(env.DATABASE_URL && env.BETTER_AUTH_SECRET && env.BETTER_AUTH_URL);
 
-export type CoreService = "database" | "clerk";
+export type CoreService = "database" | "better-auth";
 export type MissingService = CoreService | "openrouter";

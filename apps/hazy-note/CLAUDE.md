@@ -1,9 +1,6 @@
 # hazy-note
 
-`note.hz.nknighta.me` — Next 16 (App Router, Turbopack). Capture → notes →
-analyze → export. See `README.md`. (`/graph` "つながり" and `/compare` "比較ボード"
-were removed — the `graph_snapshots` and `compare_boards` tables stay in
-`@repo/db` but nothing reads them.)
+`note.hz.nknighta.me` (dev `:3000`) — **Vite + React 19 + TanStack Router SPA** deployed as **Cloudflare Workers Static Assets** (`./dist`). Capture → notes → analyze → export. See `README.md`. (`/graph` "つながり" and `/compare` "比較ボード" were removed — the `graph_snapshots` and `compare_boards` tables stay in `@repo/db` but nothing reads them.)
 
 # UI: hand-rolled Nocturne + shadcn/ui
 
@@ -20,12 +17,13 @@ touch Nocturne's `--color-accent` / `--radius-{sm,md,lg}`. `<html class="dark">`
 keeps shadcn components on their dark palette. `components/ui/**` +
 `lib/utils.ts` are excluded from Biome (shadcn's own formatting).
 
-# Backend
+# Backend & Auth
 
-Unlike `apps/hazy`, this app **still has its own `/app/api/*` route handlers**
-over `@repo/db` (`lib/db/repo.ts` is the data layer, scoped by the internal
-`users.id` from `lib/db/current-user.ts`). Moving it behind `apps/api` is a
-follow-up — for now, edit the routes + `repo.ts` here.
+`apps/hazy-note` is a 100% stateless SPA:
+- All API routes, DB queries, OpenRouter AI calls, and Gemini project exports live in `apps/api` under `/v1/note/*`.
+- `lib/api.ts` delegates to `createHazyClient({ baseUrl: resolveDefaultApiBaseUrl(), credentials: "include" }).note` from `@repo/api-client`.
+- Auth uses **Better Auth GitHub SSO** (`@repo/api-client/react` `useSession`, `signInWithGitHub`, `signOut`) with cross-subdomain cookies (`.hz.nknighta.me`).
+- Routing lives in `src/routes/router.tsx` with `@/lib/navigation` wrapping TanStack Router.
 
 # Projects
 
