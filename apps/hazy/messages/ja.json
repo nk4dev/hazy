@@ -206,6 +206,12 @@
     "copied": "Gemini 用 Markdown をコピーしました。",
     "copyFailed": "クリップボードにコピーできませんでした。",
     "downloaded": "{filename} をダウンロードしました。",
-    "failed": "エクスポートに失敗しました。"
+    "failed": "エクスポートに失敗しました。",
+    "select": "選択",
+    "done": "完了",
+    "selectedCount": "{count}件選択中",
+    "selectAll": "すべて選択",
+    "clearSelection": "解除",
+    "maxSelected": "一度に選択できるのは最大 {max} 件です。"
   }
 }

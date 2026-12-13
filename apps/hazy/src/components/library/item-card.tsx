@@ -1,14 +1,31 @@
 import type { SavedUrlDTO } from "@repo/api-client";
 import { Favicon } from "@/components/favicon";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 
-export function ItemCard({ item }: { item: SavedUrlDTO }) {
-  return (
-    <Link
-      href={`/item/${item.id}`}
-      className="group hz-surface flex w-full flex-col overflow-hidden transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/30 hover:ring-primary/40 active:scale-[0.985]"
-    >
-      <div className="flex aspect-[16/9] w-full items-center justify-center overflow-hidden bg-secondary">
+export function ItemCard({
+  item,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
+}: {
+  item: SavedUrlDTO;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
+}) {
+  const cardBody = (
+    <>
+      <div className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden bg-secondary">
+        {selectable && (
+          <Checkbox
+            checked={selected}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2.5 left-2.5 z-10 bg-background/90"
+          />
+        )}
         {item.ogImageUrl ? (
           // biome-ignore lint/performance/noImgElement: arbitrary external OG image, not worth next/image's overhead
           <img
@@ -43,6 +60,25 @@ export function ItemCard({ item }: { item: SavedUrlDTO }) {
           </div>
         )}
       </div>
+    </>
+  );
+
+  const cardClass = cn(
+    "group hz-surface flex w-full flex-col overflow-hidden text-left transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/30 hover:ring-primary/40 active:scale-[0.985]",
+    selectable && selected && "ring-2 ring-primary"
+  );
+
+  if (selectable) {
+    return (
+      <button type="button" onClick={onToggleSelect} aria-pressed={selected} className={cardClass}>
+        {cardBody}
+      </button>
+    );
+  }
+
+  return (
+    <Link href={`/item/${item.id}`} className={cardClass}>
+      {cardBody}
     </Link>
   );
 }

@@ -206,6 +206,12 @@
     "copied": "Copied Markdown for Gemini.",
     "copyFailed": "Couldn't copy to clipboard.",
     "downloaded": "Downloaded {filename}.",
-    "failed": "Export failed."
+    "failed": "Export failed.",
+    "select": "Select",
+    "done": "Done",
+    "selectedCount": "{count} selected",
+    "selectAll": "Select all",
+    "clearSelection": "Clear",
+    "maxSelected": "You can select up to {max} items at once."
   }
 }
