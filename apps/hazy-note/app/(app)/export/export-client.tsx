@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@/lib/navigation";
+import { useSearchParams } from "@/lib/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
 import { SkeletonLines, Spinner } from "@/components/loading";

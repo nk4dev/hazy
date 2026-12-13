@@ -1,8 +1,8 @@
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { UserMenu } from "./user-menu";
+import { Link } from "@/lib/navigation";
+import { usePathname, useRouter } from "@/lib/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { Project, Tag as TagT } from "@/lib/types";
@@ -63,7 +63,7 @@ export function Sidebar({ open = false, onNavigate }: { open?: boolean; onNaviga
             <span className="h-[22px] w-[22px] rounded-[7px] bg-[radial-gradient(circle_at_30%_25%,var(--color-accent-400),var(--color-accent-700))] shadow-[0_0_14px_rgba(145,132,217,0.45)]" />
             <span className="text-[15px] font-medium tracking-[-0.01em] text-text">hazy note</span>
           </Link>
-          <UserButton />
+          <UserMenu />
         </div>
 
         <nav className="flex flex-col gap-[2px]">

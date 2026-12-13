@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
 import { SkeletonLines } from "@/components/loading";

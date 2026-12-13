@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link } from "@/lib/navigation";
+import { useRouter, useSearchParams } from "@/lib/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBreadcrumb } from "@/components/breadcrumbs";
 import { Icon } from "@/components/icon";

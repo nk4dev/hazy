@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/lib/navigation";
+import { useRouter } from "@/lib/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useBreadcrumb } from "@/components/breadcrumbs";
 import { GeminiExportActions } from "@/components/gemini-export-actions";

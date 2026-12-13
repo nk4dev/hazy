@@ -1,8 +1,8 @@
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { UserMenu } from "./user-menu";
+import { Link } from "@/lib/navigation";
+import { usePathname } from "@/lib/navigation";
 import { useEffect, useState } from "react";
 import { BreadcrumbProvider, Breadcrumbs } from "./breadcrumbs";
 import { Icon } from "./icon";
@@ -40,7 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="text-[14px] font-medium text-text">hazy note</span>
           </Link>
           <div className="ml-auto">
-            <UserButton />
+            <UserMenu />
           </div>
         </header>
 

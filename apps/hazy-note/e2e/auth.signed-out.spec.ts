@@ -12,7 +12,7 @@ test("/search is protected too", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
-test("the sign-in page renders the Clerk widget", async ({ page }) => {
+test("the sign-in page renders GitHub SSO", async ({ page }) => {
   await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { name: /sign in/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /GitHub/i })).toBeVisible();
 });

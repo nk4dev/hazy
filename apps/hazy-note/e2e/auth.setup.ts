@@ -1,35 +1,38 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { clerk, clerkSetup } from "@clerk/testing/playwright";
 import { test as setup } from "@playwright/test";
 
 const authFile = "e2e/.clerk/user.json";
 const EMPTY_STATE = JSON.stringify({ cookies: [], origins: [] });
 
 /**
- * Signs in via Clerk's ticket flow — the backend mints a one-time sign-in
- * token for an existing user, so no password / OAuth is needed — and saves
- * the session to `authFile` for the `chromium` project.
+ * Better Auth GitHub SSO E2E session bootstrap.
  *
- * Requires (from apps/hazy-note/.env.local + your shell):
- *   CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
- *   E2E_CLERK_USER_EMAIL  — email of an existing Clerk user to sign in as
- *
- * Without those, an empty storage state is written and the signed-in specs
- * skip themselves (see e2e/search.spec.ts) instead of failing the run.
+ * Set `E2E_SESSION_COOKIE` (or `PLAYWRIGHT_STORAGE_STATE`) when running
+ * authenticated Playwright specs against a live `apps/api` instance;
+ * otherwise an empty storage state is written and signed-in specs skip.
  */
 setup("authenticate", async ({ page }) => {
   mkdirSync("e2e/.clerk", { recursive: true });
-  const email = process.env.E2E_CLERK_USER_EMAIL;
+  const cookie = process.env.E2E_SESSION_COOKIE;
 
-  if (!email || !process.env.CLERK_SECRET_KEY) {
+  if (!cookie) {
     writeFileSync(authFile, EMPTY_STATE);
-    setup.skip(true, "set E2E_CLERK_USER_EMAIL + CLERK_SECRET_KEY to run signed-in E2E specs");
+    setup.skip(true, "set E2E_SESSION_COOKIE to run signed-in E2E specs");
     return;
   }
 
-  await clerkSetup();
-  await page.goto("/sign-in");
-  await clerk.signIn({ page, emailAddress: email });
+  const baseURL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
+  const url = new URL(baseURL);
+  await page.context().addCookies([
+    {
+      name: "better-auth.session_token",
+      value: cookie,
+      domain: url.hostname,
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
   await page.goto("/notes");
   await page.waitForURL("**/notes");
   await page.context().storageState({ path: authFile });

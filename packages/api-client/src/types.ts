@@ -232,7 +232,7 @@ export type ExportCollectionPayloadDTO = ExportItemsPayloadDTO & {
 export type NoteDeltaOp = {
   insert?: string | Record<string, unknown>;
   delete?: number;
-  retain?: number;
+  retain?: number | Record<string, unknown>;
   attributes?: Record<string, unknown>;
 };
 
