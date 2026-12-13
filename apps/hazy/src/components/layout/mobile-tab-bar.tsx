@@ -1,6 +1,6 @@
 "use client";
 
-import { useClerk, useUser } from "@clerk/nextjs";
+import { signOut, useSession } from "@repo/api-client/react";
 import {
   Check,
   ChevronRight,
@@ -15,8 +15,8 @@ import {
   Settings,
   Sparkle,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { useTranslations } from "use-intl";
 import { useProfile } from "@/components/profile/profile-provider";
 import { SaveUrlDialog } from "@/components/save/save-url-dialog";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -82,10 +82,9 @@ export function MobileTabBar() {
   const tProfiles = useTranslations("profiles");
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { data: session } = useSession();
+  const user = session?.user;
   const { profiles, activeProfile, switchProfile, setAccountDialogOpen } = useProfile();
-  const locale = useLocale();
   const menuActive = isActive(pathname, "/collections") || isActive(pathname, "/settings");
 
   return (
@@ -184,20 +183,22 @@ export function MobileTabBar() {
               }}
               className="hz-interactive flex min-h-14 items-center gap-4 rounded-xl px-3 text-left text-[16px]"
             >
-              {user?.imageUrl ? (
-                // biome-ignore lint/performance/noImgElement: Clerk-hosted avatar, tiny
-                <img src={user.imageUrl} alt="" className="size-6 rounded-full" />
+              {user?.image ? (
+                <img src={user.image} alt="" className="size-6 rounded-full" />
               ) : (
                 <CircleUser className="size-5 text-muted-foreground" />
               )}
               <span className="min-w-0 flex-1 truncate">
-                {user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? t("account")}
+                {user?.name || user?.email || t("account")}
               </span>
               <ChevronRight className="size-4 text-muted-foreground" />
             </button>
             <button
               type="button"
-              onClick={() => signOut({ redirectUrl: `/${locale}/sign-in` })}
+              onClick={async () => {
+                await signOut();
+                window.location.assign("/sign-in");
+              }}
               className="hz-interactive flex min-h-14 items-center gap-4 rounded-xl px-3 text-left text-[16px] text-destructive"
             >
               <LogOut className="size-5" />

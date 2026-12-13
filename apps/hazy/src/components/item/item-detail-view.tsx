@@ -11,7 +11,7 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Favicon } from "@/components/favicon";
@@ -21,6 +21,7 @@ import { EditableField } from "@/components/item/editable-field";
 import { ItemTagsEditor } from "@/components/item/item-tags-editor";
 import { useProfile } from "@/components/profile/profile-provider";
 import { ProfileSelectorButton } from "@/components/profile/profile-selector-button";
+import { env } from "@/lib/env";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -169,7 +170,7 @@ export function ItemDetailView({ id }: { id: string }) {
 
   // hazy-note is a separate app on the same database — the saved_urls row has
   // the same id there. Deep-link into its capture flow for this item.
-  const hazyNoteUrl = process.env.NEXT_PUBLIC_HAZY_NOTE_URL || "http://localhost:3000";
+  const hazyNoteUrl = env.VITE_HAZY_NOTE_URL;
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col px-4 py-8 sm:px-6 sm:py-10">

@@ -2,7 +2,7 @@
 
 import type { SavedUrlDTO } from "@repo/api-client";
 import { Loader2, Plus, Tag, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { type KeyboardEvent, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";

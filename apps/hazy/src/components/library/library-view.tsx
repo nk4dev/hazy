@@ -2,7 +2,7 @@
 
 import type { SavedUrlDTO } from "@repo/api-client";
 import { CheckSquare, Inbox, Search, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ExportMenuButton } from "@/components/export/export-menu-button";

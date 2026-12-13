@@ -1,8 +1,7 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuthorizeConnectMutation } from "@/hooks/use-connected-apps";
@@ -32,7 +31,7 @@ function redirectBack(base: URL, params: Record<string, string>) {
 
 export function ConnectApprovalView() {
   const t = useTranslations("connect");
-  const search = useSearchParams();
+  const search = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const authorize = useAuthorizeConnectMutation();
   const [failed, setFailed] = useState(false);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocale } from "next-intl";
+import { useLocale } from "use-intl";
 import { useHazyClient } from "@repo/api-client/react";
 import type { CollectionDetailDTO, CollectionSummaryDTO } from "@repo/api-client";
 

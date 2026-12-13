@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Clock, GripVertical, Sparkle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { Favicon } from "@/components/favicon";
 import { Button } from "@/components/ui/button";

@@ -2,7 +2,7 @@
 
 import type { ExportOptions } from "@repo/api-client";
 import { Braces, Copy, Download, FileText, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

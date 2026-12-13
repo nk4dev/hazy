@@ -2,7 +2,7 @@
 
 import type { AskCitationDTO, AskMessageDTO } from "@repo/api-client";
 import { ArrowUp, ArrowUpRight, ChevronLeft, Loader2, Sparkle, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AttachedCollections, CollectionMentionField } from "@/components/ask/collection-mention";

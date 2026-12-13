@@ -1,7 +1,7 @@
 "use client";
 
 import { FolderPlus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useState } from "react";
 import { CollectionPreview } from "@/components/collections/collection-preview";
 import { Button } from "@/components/ui/button";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMeQuery, useUpdatePreferencesMutation } from "@/hooks/use-me";
 import { useRouter } from "@/i18n/navigation";

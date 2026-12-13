@@ -1,6 +1,6 @@
 import type { SavedUrlDTO } from "@repo/api-client";
 import { ArrowUpRight, Loader2, Sparkles, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { Favicon } from "@/components/favicon";
 import { Button } from "@/components/ui/button";

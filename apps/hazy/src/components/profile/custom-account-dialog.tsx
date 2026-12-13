@@ -1,10 +1,10 @@
 "use client";
 
-import { useClerk, useUser } from "@clerk/nextjs";
+import { authClient, signOut, useSession } from "@repo/api-client/react";
 import { Check, CircleUser, Globe, LogOut, Pencil, Plug, Plus, Trash2, X } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "use-intl";
 import { useProfile } from "@/components/profile/profile-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,9 +24,8 @@ export function CustomAccountDialog() {
   const t = useTranslations("profiles");
   const tNav = useTranslations("nav");
   const tCommon = useTranslations("common");
-  const locale = useLocale();
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { data: session } = useSession();
+  const user = session?.user;
   const {
     profiles,
     activeProfile,
@@ -50,8 +49,9 @@ export function CustomAccountDialog() {
 
   useEffect(() => {
     if (user && accountDialogOpen) {
-      setFirstName(user.firstName ?? "");
-      setLastName(user.lastName ?? "");
+      const parts = (user.name ?? "").trim().split(/\s+/);
+      setFirstName(parts[0] ?? "");
+      setLastName(parts.slice(1).join(" "));
     }
   }, [user, accountDialogOpen]);
 
@@ -60,7 +60,8 @@ export function CustomAccountDialog() {
     if (!user) return;
     setSavingName(true);
     try {
-      await user.update({ firstName: firstName.trim(), lastName: lastName.trim() });
+      const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
+      await authClient.updateUser({ name: fullName || user.email });
       toast.success(t("nameSaved"));
     } catch {
       toast.error(t("nameSaveFailed"));
@@ -106,7 +107,7 @@ export function CustomAccountDialog() {
     }
   }
 
-  const email = user?.primaryEmailAddress?.emailAddress ?? "";
+  const email = user?.email ?? "";
 
   return (
     <Dialog open={accountDialogOpen} onOpenChange={setAccountDialogOpen}>
@@ -119,16 +120,15 @@ export function CustomAccountDialog() {
         <div className="flex flex-col gap-5 py-1">
           {/* Account info */}
           <div className="flex items-center gap-3.5">
-            {user?.imageUrl ? (
-              // biome-ignore lint/performance/noImgElement: Clerk-hosted avatar, tiny
-              <img src={user.imageUrl} alt="" className="size-12 rounded-full object-cover" />
+            {user?.image ? (
+              <img src={user.image} alt="" className="size-12 rounded-full object-cover" />
             ) : (
               <div className="flex size-12 items-center justify-center rounded-full bg-muted">
                 <CircleUser className="size-6 text-muted-foreground" />
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{user?.fullName || email}</p>
+              <p className="truncate text-sm font-medium">{user?.name || email}</p>
               {email && <p className="truncate text-xs text-muted-foreground">{email}</p>}
             </div>
           </div>
@@ -299,7 +299,10 @@ export function CustomAccountDialog() {
               variant="ghost"
               size="sm"
               className="text-destructive hover:text-destructive"
-              onClick={() => signOut({ redirectUrl: `/${locale}/sign-in` })}
+              onClick={async () => {
+                await signOut();
+                window.location.assign("/sign-in");
+              }}
             >
               <LogOut className="mr-1.5 size-4" />
               {tCommon("signOut")}

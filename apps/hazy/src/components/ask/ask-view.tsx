@@ -3,7 +3,7 @@
 import { formatDistanceToNowStrict } from "date-fns";
 import { ja } from "date-fns/locale";
 import { ArrowUp, Loader2, MessageCircleQuestion, Search, Trash2 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AttachedCollections, CollectionMentionField } from "@/components/ask/collection-mention";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, Sparkles } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { CollectionPreview } from "@/components/collections/collection-preview";
 import { ExportMenuButton } from "@/components/export/export-menu-button";

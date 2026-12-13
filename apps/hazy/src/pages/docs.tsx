@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
 import { HazyMark } from "@/components/hazy-mark";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
-
-export const metadata: Metadata = {
-  title: "API Docs — Hazy",
-  description:
-    "Public API reference for building external clients (mobile apps, extensions, etc.) against Hazy.",
-};
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 

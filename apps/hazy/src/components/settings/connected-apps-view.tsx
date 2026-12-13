@@ -3,7 +3,7 @@
 import { formatDistanceToNow } from "date-fns";
 import { ja } from "date-fns/locale";
 import { Plug } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { toast } from "sonner";
 import { Favicon } from "@/components/favicon";
 import { Button } from "@/components/ui/button";

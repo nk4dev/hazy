@@ -1,5 +1,5 @@
 import { Settings } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "use-intl";
 import { HazyMark } from "@/components/hazy-mark";
 import { NavLinks } from "@/components/layout/nav-links";
 import { AccountProfileMenu } from "@/components/profile/account-profile-menu";
@@ -7,8 +7,8 @@ import { SaveUrlDialog } from "@/components/save/save-url-dialog";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 
-export async function Header() {
-  const t = await getTranslations("common");
+export function Header() {
+  const t = useTranslations("common");
 
   return (
     <header className="sticky top-0 z-20 hidden border-b sm:block border-border/70 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
