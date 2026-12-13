@@ -86,4 +86,32 @@ export const api = {
     fetch("/api/export", opts("POST", { noteId, format })).then(
       j<ExportDraft & { exportedTo: string }>
     ),
+  exportGemini: async (params: {
+    kind: "item" | "project";
+    id: string;
+    format?: "md" | "json";
+    includeContent?: boolean;
+  }): Promise<{ content: string; filename: string; contentType: string }> => {
+    const sp = new URLSearchParams({
+      kind: params.kind,
+      id: params.id,
+      format: params.format ?? "md",
+      includeContent: String(params.includeContent ?? true),
+    });
+    const res = await fetch(`/api/export/gemini?${sp}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    const content = await res.text();
+    const contentType = res.headers.get("content-type") ?? "text/markdown; charset=utf-8";
+    const disposition = res.headers.get("content-disposition") ?? "";
+    let filename = `hazy-${params.kind}.${params.format ?? "md"}`;
+    const utf8 = /filename\*=UTF-8''([^;\r\n]+)/i.exec(disposition);
+    if (utf8?.[1]) {
+      try {
+        filename = decodeURIComponent(utf8[1].trim());
+      } catch {
+        // ignore decode errors
+      }
+    }
+    return { content, filename, contentType };
+  },
 };

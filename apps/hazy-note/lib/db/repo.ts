@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   analyseTendencies,
   answerSearchChat,
@@ -7,6 +7,12 @@ import {
   summariseSource,
 } from "@/lib/ai";
 import { fetchAndExtract } from "@/lib/extract";
+import {
+  formatGeminiItemExport,
+  formatGeminiProjectExport,
+  type GeminiExportNoteRow,
+  type GeminiExportOptions,
+} from "@/lib/gemini-export";
 import {
   type DeltaOp,
   deltaToMarkdown,
@@ -916,4 +922,95 @@ export async function buildExport(
       : `約${chars.toLocaleString()}字 · 読了${minutes}分`;
 
   return { format, meta, ...draft };
+}
+
+function resolveNoteBody(row: typeof schema.notes.$inferSelect): DeltaOp[] {
+  return Array.isArray(row.body) && row.body.length > 0
+    ? row.body
+    : legacyBlocksToDelta(row.blocks).body;
+}
+
+function toExportNoteRow(row: typeof schema.notes.$inferSelect): GeminiExportNoteRow {
+  return {
+    id: row.id,
+    title: row.title,
+    body: resolveNoteBody(row),
+    updatedAt: row.updatedAt,
+  };
+}
+
+export async function buildGeminiItemExport(
+  userId: string,
+  itemId: string,
+  options: GeminiExportOptions
+) {
+  if (!isUuid(itemId)) return null;
+  const row = await db.query.savedUrls.findFirst({
+    where: (t, { and, eq }) => and(eq(t.id, itemId), eq(t.userId, userId)),
+  });
+  if (!row) return null;
+
+  let note: GeminiExportNoteRow | null = null;
+  if (row.relatedNoteId) {
+    const noteRow = await db.query.notes.findFirst({
+      where: (t, { and, eq }) => and(eq(t.id, row.relatedNoteId as string), eq(t.userId, userId)),
+    });
+    if (noteRow) note = toExportNoteRow(noteRow);
+  }
+
+  return formatGeminiItemExport({ row, note }, options);
+}
+
+export async function buildGeminiProjectExport(
+  userId: string,
+  projectId: string,
+  options: GeminiExportOptions
+) {
+  if (!isUuid(projectId)) return null;
+  const project = await db.query.projects.findFirst({
+    where: (t, { and, eq }) => and(eq(t.id, projectId), eq(t.userId, userId)),
+  });
+  if (!project) return null;
+
+  const [sourceRows, projectNoteRows] = await Promise.all([
+    db.query.savedUrls.findMany({
+      where: (t, { and, eq }) => and(eq(t.userId, userId), eq(t.projectId, projectId)),
+      orderBy: (t, { desc }) => [desc(t.createdAt)],
+    }),
+    db.query.notes.findMany({
+      where: (t, { and, eq }) => and(eq(t.userId, userId), eq(t.projectId, projectId)),
+      orderBy: (t, { desc }) => [desc(t.updatedAt)],
+    }),
+  ]);
+
+  const relatedNoteIds = [
+    ...new Set(
+      sourceRows
+        .map((r) => r.relatedNoteId)
+        .filter((id): id is string => Boolean(id))
+    ),
+  ];
+  const noteById = new Map<string, GeminiExportNoteRow>(
+    projectNoteRows.map((n) => [n.id, toExportNoteRow(n)])
+  );
+
+  const missingIds = relatedNoteIds.filter((id) => !noteById.has(id));
+  if (missingIds.length > 0) {
+    const extraNotes = await db.query.notes.findMany({
+      where: and(inArray(schema.notes.id, missingIds), eq(schema.notes.userId, userId)),
+    });
+    for (const n of extraNotes) noteById.set(n.id, toExportNoteRow(n));
+  }
+
+  const entries = sourceRows.map((row) => ({
+    row,
+    note: row.relatedNoteId ? (noteById.get(row.relatedNoteId) ?? null) : null,
+  }));
+
+  return formatGeminiProjectExport(
+    project,
+    entries,
+    projectNoteRows.map(toExportNoteRow),
+    options
+  );
 }

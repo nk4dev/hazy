@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useBreadcrumb } from "@/components/breadcrumbs";
+import { GeminiExportActions } from "@/components/gemini-export-actions";
 import { Icon } from "@/components/icon";
 import { Loading, Spinner } from "@/components/loading";
 import { Button, Tag } from "@/components/ui";
@@ -199,6 +200,8 @@ export function ItemDetailClient({ id }: { id: string }) {
           <Icon name="trash" /> 削除
         </button>
       </div>
+
+      <GeminiExportActions kind="item" id={item.id} />
     </main>
   );
 }

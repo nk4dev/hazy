@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBreadcrumb } from "@/components/breadcrumbs";
+import { GeminiExportActions } from "@/components/gemini-export-actions";
 import { Icon } from "@/components/icon";
 import { Loading, Spinner } from "@/components/loading";
 import { Button } from "@/components/ui";
@@ -158,6 +159,8 @@ export function ProjectClient({ id }: { id: string }) {
           className="w-full resize-y rounded-lg bg-surface px-[13px] py-[11px] text-[14px] leading-[1.8] text-text/90 caret-accent outline-none shadow-[0_0_0_1px_var(--color-neutral-900)] placeholder:text-text/30 focus:shadow-[0_0_0_1px_var(--color-accent-800)]"
         />
       </section>
+
+      <GeminiExportActions kind="project" id={detail.id} />
 
       <section className="flex flex-col gap-[9px]">
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.09em] text-text/40">
