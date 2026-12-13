@@ -1,3 +1,4 @@
+export { resolveDefaultApiBaseUrl } from "./auth";
 export {
   ApiClientError,
   createHazyClient,

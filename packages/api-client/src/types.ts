@@ -226,3 +226,162 @@ export type ExportCollectionPayloadDTO = ExportItemsPayloadDTO & {
     createdAt: string;
   };
 };
+
+// ── hazy-note domain DTOs (/v1/note/*) ───────────────────────────────────
+
+export type NoteDeltaOp = {
+  insert?: string | Record<string, unknown>;
+  delete?: number;
+  retain?: number;
+  attributes?: Record<string, unknown>;
+};
+
+export type NoteSourceKind = "article" | "pdf" | "video" | "thread" | "note";
+export type NoteItemStatus = "reading" | "ready";
+export type NoteStatus = "draft" | "done";
+
+export type NoteItemDTO = {
+  id: string;
+  url: string;
+  kind: NoteSourceKind;
+  site: string;
+  title: string;
+  addedAt: string;
+  addedLabel: string;
+  status: NoteItemStatus;
+  durationLabel?: string;
+  summary: string[];
+  points: string[];
+  suggestedTags: string[];
+  tags: string[];
+  projectId: string | null;
+  quoteCandidates: number;
+  relatedNoteId?: string;
+};
+
+export type NoteProjectDTO = {
+  id: string;
+  name: string;
+  description: string | null;
+  tone: "accent" | "neutral";
+  count: number;
+};
+
+export type NoteProjectRefDTO = {
+  id: string;
+  title: string;
+  status: NoteStatus;
+  updatedLabel: string;
+};
+
+export type NoteProjectDetailDTO = NoteProjectDTO & {
+  sources: NoteItemDTO[];
+  notes: NoteProjectRefDTO[];
+};
+
+export type NoteTagDTO = {
+  id: string;
+  label: string;
+  tone: "accent" | "neutral";
+  count: number;
+  urlCount: number;
+  noteCount: number;
+};
+
+export type NoteSuggestionDTO = {
+  id: string;
+  kind: string;
+  text: string;
+  ref?: string;
+};
+
+export type NoteSourceRefDTO = {
+  n: number;
+  label: string;
+  cited: boolean;
+  url?: string;
+};
+
+export type NoteLinkDTO = {
+  noteId: string;
+  title: string;
+  reason: string;
+};
+
+export type NoteDTO = {
+  id: string;
+  title: string;
+  projectId: string;
+  tags: { label: string; tone: "accent" | "neutral" | "outline" }[];
+  status: NoteStatus;
+  updatedLabel: string;
+  body: NoteDeltaOp[];
+  suggestions: NoteSuggestionDTO[];
+  sources: NoteSourceRefDTO[];
+  links: NoteLinkDTO[];
+  flags: { icon: string; tone: string; text: string }[];
+};
+
+export type NoteSearchHitDTO = {
+  id: string;
+  kind: NoteSourceKind;
+  title: string;
+  snippet: string;
+  tags: string[];
+  href: string;
+  external: boolean;
+  score?: number;
+};
+
+export type NoteSearchChatAnswerDTO = {
+  answer: string;
+  sources: NoteSearchHitDTO[];
+  llm: boolean;
+};
+
+export type NoteInsightStatsDTO = {
+  noteCount: number;
+  noteCharTotal: number;
+  noteCharAvg: number;
+  notesLast30d: number;
+  urlCount: number;
+  urlReadCount: number;
+  topDomains: { domain: string; count: number }[];
+  kindMix: { kind: NoteSourceKind; count: number }[];
+  topTags: { label: string; count: number }[];
+  languageMix: { lang: string; count: number }[];
+  span: { firstLabel: string; lastLabel: string } | null;
+};
+
+export type NoteInsightThemeDTO = {
+  label: string;
+  weight: number;
+  note: string;
+};
+
+export type NoteInsightProfileDTO = {
+  projectId: string;
+  generatedLabel: string;
+  llm: boolean;
+  stats: NoteInsightStatsDTO;
+  profile: string;
+  themes: NoteInsightThemeDTO[];
+  leanings: string[];
+  blindSpots: string[];
+  nextSteps: string[];
+};
+
+export type NoteExportFormat = "blog" | "memo" | "bullets";
+
+export type NoteExportDraftDTO = {
+  format: NoteExportFormat;
+  meta: string;
+  title: string;
+  blocks: (
+    | { type: "p"; text: string; dim?: boolean }
+    | { type: "h4"; text: string }
+    | { type: "note"; tone: string; text: string }
+  )[];
+  provenance: { heading: string; from: string; tone: "accent" | "muted" }[];
+  warning?: string;
+};

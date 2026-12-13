@@ -12,6 +12,15 @@ import type {
   ExportOptions,
   ExportResult,
   MeDTO,
+  NoteDTO,
+  NoteExportDraftDTO,
+  NoteExportFormat,
+  NoteInsightProfileDTO,
+  NoteItemDTO,
+  NoteProjectDetailDTO,
+  NoteProjectDTO,
+  NoteSearchChatAnswerDTO,
+  NoteTagDTO,
   PaginatedResponse,
   ProfileDTO,
   ReadLaterQueueDTO,
@@ -38,8 +47,10 @@ export class ApiClientError extends Error {
 export interface HazyClientConfig {
   /** e.g. `https://api.hz.nknighta.me` (no trailing `/v1`). */
   baseUrl: string;
-  /** Resolves the current Clerk session token, or null when signed out. */
-  getToken: () => Promise<string | null>;
+  /** Resolves a Bearer token (e.g., `hz_…` connected-app or Better Auth token), if used. */
+  getToken?: () => Promise<string | null>;
+  /** Fetch credentials mode (set `"include"` for Better Auth cross-subdomain cookies). */
+  credentials?: RequestCredentials;
   /** Resolves the active profile id for `X-Hazy-Profile-Id`, if any. */
   getProfileId?: () => string | null;
 }
@@ -61,9 +72,10 @@ function createBinaryRequest(config: HazyClientConfig) {
     path: string
   ): Promise<{ blob: Blob; contentType: string }> {
     const url = new URL(`/v1${path}`, config.baseUrl);
-    const token = await config.getToken();
+    const token = (await config.getToken?.()) ?? null;
     const profileId = config.getProfileId?.() ?? null;
     const res = await fetch(url, {
+      ...(config.credentials ? { credentials: config.credentials } : {}),
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(profileId ? { "X-Hazy-Profile-Id": profileId } : {}),
@@ -114,9 +126,10 @@ function createTextDownloadRequest(config: HazyClientConfig) {
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
-    const token = await config.getToken();
+    const token = (await config.getToken?.()) ?? null;
     const profileId = config.getProfileId?.() ?? null;
     const res = await fetch(url, {
+      ...(config.credentials ? { credentials: config.credentials } : {}),
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(profileId ? { "X-Hazy-Profile-Id": profileId } : {}),
@@ -152,10 +165,11 @@ function createRequest(config: HazyClientConfig) {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
 
-    const token = await config.getToken();
+    const token = (await config.getToken?.()) ?? null;
     const profileId = config.getProfileId?.() ?? null;
     const res = await fetch(url, {
       method: init.method ?? "GET",
+      ...(config.credentials ? { credentials: config.credentials } : {}),
       headers: {
         ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -355,6 +369,102 @@ export function createHazyClient(config: HazyClientConfig) {
           `hazy-collection.${options?.format ?? "md"}`,
           exportQuery(options),
           signal
+        ),
+    },
+
+    note: {
+      items: () => request<NoteItemDTO[]>("/note/items"),
+      importable: () => request<NoteItemDTO[]>("/note/items/importable"),
+      item: (id: string) => request<NoteItemDTO>(`/note/items/${id}`),
+      addItem: (url: string) =>
+        request<NoteItemDTO>("/note/items", { method: "POST", body: { url } }),
+      addMemo: (text: string) =>
+        request<NoteItemDTO>("/note/items", { method: "POST", body: { text } }),
+      finishReading: (id: string) =>
+        request<NoteItemDTO>(`/note/items/${id}/read`, { method: "POST" }),
+      updateItem: (id: string, patch: Partial<NoteItemDTO>) =>
+        request<NoteItemDTO>(`/note/items/${id}`, { method: "PATCH", body: patch }),
+      deleteItem: (id: string) =>
+        request<{ ok: boolean }>(`/note/items/${id}`, { method: "DELETE" }),
+
+      projects: () => request<NoteProjectDTO[]>("/note/projects"),
+      project: (id: string) => request<NoteProjectDetailDTO>(`/note/projects/${id}`),
+      addProject: (
+        name: string,
+        patch: { description?: string; tone?: "accent" | "neutral" } = {}
+      ) => request<NoteProjectDTO>("/note/projects", { method: "POST", body: { name, ...patch } }),
+      updateProject: (
+        id: string,
+        patch: { name?: string; description?: string | null; tone?: "accent" | "neutral" }
+      ) => request<NoteProjectDTO>(`/note/projects/${id}`, { method: "PATCH", body: patch }),
+      deleteProject: (id: string) =>
+        request<{ ok: boolean }>(`/note/projects/${id}`, { method: "DELETE" }),
+      tags: () => request<NoteTagDTO[]>("/note/tags"),
+
+      notes: () => request<NoteDTO[]>("/note/notes"),
+      note: (id: string) => request<NoteDTO>(`/note/notes/${id}`),
+      addNote: (
+        input: {
+          title?: string;
+          projectId?: string;
+          text?: string;
+          body?: NoteDTO["body"];
+          suggestions?: NoteDTO["suggestions"];
+          tags?: NoteDTO["tags"];
+          status?: NoteDTO["status"];
+          sources?: NoteDTO["sources"];
+        } = {}
+      ) => request<NoteDTO>("/note/notes", { method: "POST", body: input }),
+      updateNote: (id: string, patch: Partial<NoteDTO>) =>
+        request<NoteDTO>(`/note/notes/${id}`, { method: "PATCH", body: patch }),
+      deleteNote: (id: string) =>
+        request<{ ok: boolean }>(`/note/notes/${id}`, { method: "DELETE" }),
+      appendParagraph: (id: string, text: string) =>
+        request<NoteDTO>(`/note/notes/${id}`, { method: "PATCH", body: { text } }),
+      suggestion: (id: string, suggestionId: string, action: "accept" | "dismiss") =>
+        request<NoteDTO>(`/note/notes/${id}/suggestion`, {
+          method: "POST",
+          body: { id: suggestionId, action },
+        }),
+
+      analyze: (projectId?: string) =>
+        request<NoteInsightProfileDTO>("/note/analyze", {
+          query: projectId ? { project: projectId } : undefined,
+        }),
+      rebuildAnalyze: (projectId?: string) =>
+        request<NoteInsightProfileDTO>("/note/analyze", {
+          method: "POST",
+          body: projectId ? { projectId } : {},
+        }),
+
+      searchChat: (query: string, history?: { role: "user" | "assistant"; content: string }[]) =>
+        request<NoteSearchChatAnswerDTO>("/note/search/chat", {
+          method: "POST",
+          body: { query, history },
+        }),
+
+      export: (noteId: string, format: NoteExportFormat) =>
+        request<NoteExportDraftDTO>("/note/export", { query: { noteId, format } }),
+      runExport: (noteId: string, format: NoteExportFormat) =>
+        request<NoteExportDraftDTO & { exportedTo: string }>("/note/export", {
+          method: "POST",
+          body: { noteId, format },
+        }),
+      exportGemini: (params: {
+        kind: "item" | "project";
+        id: string;
+        format?: "md" | "json";
+        includeContent?: boolean;
+      }) =>
+        requestTextDownload(
+          "/note/export/gemini",
+          `hazy-${params.kind}.${params.format ?? "md"}`,
+          {
+            kind: params.kind,
+            id: params.id,
+            format: params.format ?? "md",
+            includeContent: String(params.includeContent ?? true),
+          }
         ),
     },
   };

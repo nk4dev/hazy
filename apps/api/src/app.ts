@@ -11,6 +11,7 @@ import { connect, connectToken } from "@/routes/connect";
 import { exportRoute } from "@/routes/export";
 import { items } from "@/routes/items";
 import { me } from "@/routes/me";
+import { noteRoute } from "@/routes/note";
 import { profilesRoute } from "@/routes/profiles";
 import { readLater } from "@/routes/read-later";
 import { search } from "@/routes/search";
@@ -113,6 +114,7 @@ export function createApp() {
   v1.route("/me", me);
   v1.route("/profiles", profilesRoute);
   v1.route("/export", exportRoute);
+  v1.route("/note", noteRoute);
   v1.route("/connect", connect);
   app.route("/v1", v1);
 

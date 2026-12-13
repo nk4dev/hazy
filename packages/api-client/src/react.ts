@@ -1,7 +1,15 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { useMemo } from "react";
+import {
+  authClient,
+  createHazyAuthClient,
+  type HazyAuthClient,
+  resolveDefaultApiBaseUrl,
+  signInWithGitHub,
+  signOut,
+  useSession,
+} from "./auth";
 import { createHazyClient, type HazyClient } from "./client";
 
 export const HAZY_PROFILE_STORAGE_KEY = "hazy:profile-id";
@@ -16,20 +24,29 @@ function readStoredProfileId(): string | null {
 }
 
 /**
- * The hazy API client wired to the current Clerk session and active profile.
- * `NEXT_PUBLIC_API_URL` points at `https://api.hz.nknighta.me` in production,
- * `http://localhost:8787` in dev. Memoised on `getToken` so react-query's
- * `queryFn` identity is stable.
+ * The hazy API client wired to Better Auth cookie sessions (`credentials: "include"`)
+ * and the active profile (`X-Hazy-Profile-Id`). Memoised on `baseUrl` so
+ * react-query's `queryFn` identity stays stable.
  */
-export function useHazyClient(): HazyClient {
-  const { getToken } = useAuth();
+export function useHazyClient(baseUrl?: string): HazyClient {
+  const resolvedBaseUrl = baseUrl ?? resolveDefaultApiBaseUrl();
   return useMemo(
     () =>
       createHazyClient({
-        baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787",
-        getToken: () => getToken(),
+        baseUrl: resolvedBaseUrl,
+        credentials: "include",
         getProfileId: readStoredProfileId,
       }),
-    [getToken]
+    [resolvedBaseUrl]
   );
 }
+
+export {
+  authClient,
+  createHazyAuthClient,
+  resolveDefaultApiBaseUrl,
+  signInWithGitHub,
+  signOut,
+  useSession,
+  type HazyAuthClient,
+};
